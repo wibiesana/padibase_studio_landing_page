@@ -170,6 +170,8 @@ const iconMap = {
 
   // Advanced
   'API_COLLECTION_GUIDE.md': 'collections_bookmark',
+  'SERVER_SIDE_FUNCTIONS.md': 'bolt',
+  'CRON_JOBS.md': 'schedule',
   'FRONTEND_INTEGRATION.md': 'devices',
   'MULTI_DATABASE.md': 'storage',
   'REALTIME.md': 'sensors',
@@ -214,6 +216,8 @@ const explicitOrder = [
 
   // Advanced
   'api collection guide',
+  'server side functions',
+  'cron jobs',
   'frontend integration',
   'multi database',
   'realtime',

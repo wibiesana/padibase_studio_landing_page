@@ -14,6 +14,7 @@ Welcome to the official documentation for **PadiBase Studio** — a modern Backe
 - **🔗 2-Level Auto-Load Relations (Zero N+1)**: Automatic Foreign Key detection (`_id` naming convention + physical `FOREIGN KEY` introspection) with single-batch `WHERE id IN (...)` eager loading, smart `ON DELETE CASCADE` (Required) vs `ON DELETE SET NULL` (Nullable), and per-endpoint relation overrides.
 - **🛡️ Granular API Access Rules, RBAC & Field Projections**: Independent **`list_rule`** (paginated `/api/:table`) vs **`all_rule`** (unpaginated `/api/:table/all`), role-based access (`@request.auth.role = 'admin'`), and **Server-Side Field Projections** that prevent unauthorized column leaks.
 - **📁 Supabase-Style Storage Explorer**: Buckets overview, Table & Grid Cards view, Lightbox image preview, 1-click Copy URL, directory traversal & XSS sandbox protection, and **Zero Orphaned Files** automatic disk cleanup.
+- **⚡ Server-Side JS Functions & Background Cron**: Embedded JavaScript runtime (`boa_engine`) with hot-reloaded `./padi_functions/*.js`, in-memory worker pool, AI-ready `padibase.d.ts`, Visual Rule Builder & Quick Query Builder, plus a Tokio Cron Scheduler supporting SQL, HTTP, and JS Functions.
 - **⚡ Realtime SSE & Official JS/TS SDK (`padibase`)**: Live Server-Sent Events (`/api/realtime`) for `create`, `update`, and `delete` mutations, paired with a zero-dependency JavaScript/TypeScript SDK for Vue 3, React, Next.js, and Svelte.
 
 ---
@@ -49,6 +50,8 @@ Welcome to the official documentation for **PadiBase Studio** — a modern Backe
 ## 🎯 Advanced Capabilities & SDK
 
 - **[API Config, Custom Endpoints & Postman Export](03-advanced/API_COLLECTION_GUIDE.md)**: Live REST endpoints, custom dynamic SQL endpoints (`/api/custom/*`), cron tasks, and 1-click Postman v2.1 export.
+- **[Server-Side JS Functions](03-advanced/SERVER_SIDE_FUNCTIONS.md)**: Embedded JS runtime (`/api/fn/*`), hot-reload `./padi_functions/*.js`, multi-table transactions, AI `padibase.d.ts`, Rule Builder & Quick Query Builder.
+- **[Cron & Scheduled Tasks](03-advanced/CRON_JOBS.md)**: Built-in Tokio cron scheduler, Visual Schedule Builder (Interval, Daily, Specific Days, Monthly, Yearly), and SQL/HTTP/JS Function jobs.
 - **[Frontend Integration & JS/TS SDK](03-advanced/FRONTEND_INTEGRATION.md)**: Official `padibase` SDK guide for Vue 3, React, Svelte, and Direct HTTP methods.
 - **[Multi-Database Engine](03-advanced/MULTI_DATABASE.md)**: Configuring SQLite (WAL), MySQL, MariaDB, and PostgreSQL + 2-Level Foreign Key introspection.
 - **[Realtime SSE Stream](03-advanced/REALTIME.md)**: Live event broadcasting (`/api/realtime`) and Studio Realtime Monitor.

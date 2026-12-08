@@ -4,6 +4,25 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [0.3.0] - 2026-12-08
+
+### 🌟 Added in PadiBase Studio, Backend & JS SDK
+
+- **⚡ Server-Side JS Functions (`/api/fn/*`)**:
+  - Embedded pure-Rust JavaScript engine (`boa_engine`) with **in-memory source cache**, **pre-compiled JS worker pool**, and automatic **hot-reload** from `./padi_functions/*.js` without recompiling the binary.
+  - Full `ctx` API: `ctx.db.query`, `ctx.db.queryOne`, `ctx.db.execute`, atomic `ctx.db.transaction`, `ctx.http`, `ctx.crypto` (`hmacSha256`, `sha256`, `uuid`), `ctx.env`, `ctx.auth`, `ctx.log`, `ctx.json`, and `ctx.error`.
+  - **AI-Ready Context**: Auto-generates `padi_functions/padibase.d.ts` (including live table/column TypeScript interfaces) and `padi_functions/AGENTS.md` on startup and schema changes.
+- **🛡️ Unified Custom API (`SQL & JS`)**:
+  - Combined SQL Endpoints and JS Functions into one **Custom API** workspace with `ALL | SQL | JS FN | OVERRIDE` filters and unified `+ New` menu.
+  - Added **Access Rule + Visual Rule Builder** (two-way synced with `export const config`), **Quick Query Builder (`ctx.db`)** with 1-click `Insert to JS`, **Starter Templates**, and a **Live Test Runner**.
+- **⏱️ Cron & Scheduled Tasks UI + Visual Schedule Builder**:
+  - Added **Settings → Cron & Tasks** tab with right-side full-height drawers, live stats, execution logs, and a **Visual Schedule Builder** (*Interval*, *Daily*, *Specific Days*, *Monthly*, *Yearly*, *Custom*).
+  - Added `function` job type to run `./padi_functions/*.js` on schedule alongside `sql` and `http` jobs.
+- **🌾 JS/TS SDK (`padi_js_sdk`)**:
+  - Added `padi.cron` (`CronService`) and `padi.functions` / `padi.fn()` (`FunctionService`).
+
+---
+
 ## [0.2.0] - 2026-11-07
 
 ### 🌟 Added in PadiBase Studio (`/_padibase/`)
