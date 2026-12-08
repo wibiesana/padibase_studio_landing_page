@@ -15,6 +15,15 @@ PadiBase Studio includes an **Embedded JavaScript Runtime** (`boa_engine`) insid
 | External HTTP calls + HMAC webhook verify | — | ❌ | ✅ |
 | Edit as local files with AI & Git | — | ❌ | ✅ |
 
+### SQL Endpoint vs JS Function: Pros, Cons & Speed
+- **Similarities**: Both are managed in **Custom API**, share the same **RBAC rules** (`public`, `authenticated`, `admin`, `Owner`, role expressions), support **atomic DB transactions**, and run with **zero binary recompile**.
+- **SQL Endpoint (`/api/custom/*` & `/api/{table}` overrides)**:
+  - **Pros**: Fastest execution (native Rust `Axum` → `SQLx` → JSON, < ~0.2–0.5 ms extra overhead in release builds) and can **override built-in `/api/{table}` routes**.
+  - **Cons**: Limited to static SQL statements (no dynamic `for` loops over JSON arrays, no outbound HTTP/webhook calls).
+- **JS Function (`/api/fn/*`)**:
+  - **Pros**: Full JS logic, **Active Record (`ctx.collection`)** with automatic **Resource Field Projection** & relations (plus `.raw()`), outbound `ctx.http` + `ctx.crypto`, Cron Job integration, and local `.js` files with `padibase.d.ts` autocomplete.
+  - **Cons**: Slight JS engine & JSON bridge overhead (~0.5–2 ms via pre-compiled `boa_engine` worker pool + 500ms stat cache in release builds) and cannot override `/api/{table}` directly.
+
 ---
 
 ## 🚀 Architecture: Hybrid File-Based + Unified Studio UI
