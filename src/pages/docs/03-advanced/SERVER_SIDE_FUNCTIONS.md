@@ -70,6 +70,13 @@ You can edit `config` directly in code or use the **Allowed HTTP Methods**, **Ac
 
 - **`req`**: `{ method, path, query, headers, body }` (`headers` keys are lowercased).
 - **`ctx.auth`**: `{ id, email, role, isAdmin }` from the verified JWT Bearer token, or `null` if unauthenticated.
+- **`ctx.collection(name)` / `ctx.model(name)`**: Active Record helper backed by PadiBase's native record engine (returns the **exact same JSON shape as PadiBase's built-in REST API**):
+  - `.list(opts?)` / `.get(opts?)`: Returns `{ page, perPage, totalItems, totalPages, items }`.
+  - `.getOne(id, opts?)` / `.findById(id, opts?)` / `.first(filter?, opts?)`: Returns full `Record` JSON or `null`.
+  - `.create(data)` / `.update(id, data)` / `.save(data)`: Returns full `Record` JSON (with auto ID, schema defaults, and timestamps).
+  - `.delete(id)` / `.remove(id)`: Returns `{ deleted, id }`.
+  - `.count(filter?)`: Returns matching row count.
+  - Fluent chain: `.where(filter).sort(expr).expand(rel).page(n).perPage(n)` (and `tx.collection(name)` inside `ctx.db.transaction`).
 - **`ctx.db.query(sql, params?)`**: Returns `Row[]`.
 - **`ctx.db.queryOne(sql, params?)`**: Returns `Row | null`.
 - **`ctx.db.execute(sql, params?)`**: Returns `{ rowsAffected, lastInsertId }`.
@@ -179,5 +186,50 @@ export default function handler(req, ctx) {
 
   ctx.log("Created order", order.orderId);
   return ctx.json(order, 201);
+}
+```
+
+---
+
+## 🧩 Example: Active Record CRUD (`padi_functions/active_record.js`)
+
+Use `ctx.collection(name)` when you want **native PadiBase REST responses** (`{ page, perPage, totalItems, totalPages, items }` and full `Record` objects) out of the box, with full flexibility to customize the response whenever needed:
+
+```js
+export const config = {
+  methods: ["GET", "POST", "PATCH", "DELETE"],
+  rule: "authenticated",
+  timeoutMs: 10000,
+};
+
+/**
+ * @param {import('./padibase').PadiRequest} req
+ * @param {import('./padibase').PadiContext} ctx
+ */
+export default function handler(req, ctx) {
+  const customers = ctx.collection("customer");
+
+  if (req.method === "GET") {
+    if (req.query.id) {
+      const row = customers.getOne(req.query.id);
+      return row || ctx.error("Customer not found", 404);
+    }
+    return customers
+      .sort(req.query.sort || "-id")
+      .page(req.query.page || 1)
+      .perPage(req.query.perPage || 30)
+      .list();
+  }
+
+  if (req.method === "POST") {
+    const created = customers.create(req.body);
+    return ctx.json(created, 201);
+  }
+
+  if (req.method === "PATCH") {
+    return customers.update(req.body?.id ?? req.query.id, req.body);
+  }
+
+  return customers.delete(req.body?.id ?? req.query.id);
 }
 ```
