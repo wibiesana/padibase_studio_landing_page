@@ -2,7 +2,7 @@
 
 Welcome to **PadiBase Studio**! This guide is designed to walk you through **running and using the pre-built, ready-to-run PadiBase binary** without needing to compile or build any source code.
 
-You will learn how to launch the binary, perform initial admin login at the Studio web dashboard (`/_padibase/`), and master **every feature and menu** available in PadiBase Studio—from creating collections (Base vs. Auth), configuring schema fields, decoupled media storage, and custom dynamic SQL endpoints, to connecting your frontend application.
+You will learn how to launch the binary, perform initial admin login at the Studio web dashboard (`/_padibase/`), and master **every feature and menu** available in PadiBase Studio—from creating collections (Base vs. Auth), configuring schema fields, decoupled media storage, and server-side JS Functions (`/api/fn/*` & Route Overrides), to connecting your frontend application.
 
 ---
 
@@ -19,9 +19,9 @@ You will learn how to launch the binary, perform initial admin login at the Stud
    - [Access Rules & RBAC (list_rule vs. all_rule)](#e-access-rules--rbac-list_rule-vs-all_rule)
    - [Server-Side Field Projections (Column Privacy)](#f-server-side-field-projections-column-privacy)
    - [Record Management & Batch Operations](#g-record-management--batch-operations)
-5. [⚡ API Config & Custom Dynamic SQL Endpoints](#5-api-config--custom-dynamic-sql-endpoints)
+5. [⚡ JS Functions & Route Overrides](#5-js-functions--route-overrides)
    - [Live Auto-Generated REST Endpoints](#a-live-auto-generated-rest-endpoints)
-   - [Custom Dynamic SQL Endpoints (/api/custom/*)](#b-custom-dynamic-sql-endpoints-apicustom)
+   - [Server-Side JS Functions (/api/fn/* & config.route)](#b-server-side-js-functions-apifn--configroute)
    - [1-Click Postman Collection v2.1.0 Export](#c-1-click-postman-collection-v210-export)
 6. [📁 Storage Explorer Menu (Decoupled Media)](#6-storage-explorer-menu-decoupled-media)
 7. [🛠️ Visual SQL Query Builder & Atomic Transactions](#7-visual-sql-query-builder--atomic-transactions)
@@ -112,7 +112,7 @@ In the left navigation sidebar of PadiBase Studio (`/_padibase/`), you have 8 pr
 │ Studio Menu               │ Primary Purpose                                        │
 ├───────────────────────────┼────────────────────────────────────────────────────────┤
 │ 🗄️ Tables / Collections    │ Database schema, Base vs. Auth tables, FKs, & records  │
-│ ⚡ API Config / Endpoints  │ Live REST routes, Custom Dynamic SQL, & Postman export │
+│ ⚡ JS Functions             │ Hot-reloaded JS Functions, Route Overrides, & AI Prompt│
 │ 📁 Storage Explorer       │ Media buckets, decoupled upload, Lightbox, zero orphans│
 │ 🛠️ Visual SQL Builder     │ Visual query designer, JSON_OBJECT, aggregates, ACID tx│
 │ 📡 Realtime Monitor       │ Live Server-Sent Events (SSE) data mutation feed       │
@@ -273,9 +273,9 @@ In the **Projected Fields** tab, select which columns are allowed in API respons
 
 ---
 
-## 5. ⚡ API Config & Custom Dynamic SQL Endpoints
+## 5. ⚡ JS Functions & Route Overrides
 
-The **API Config / Endpoints** workspace (`/_padibase/endpoints`) provides real-time route inspection and custom SQL API authoring:
+The **JS Functions** workspace (`/_padibase/endpoints`) provides hot-reloaded server-side JS authoring, route overrides, AI prompt generation, and API export:
 
 ---
 
@@ -284,32 +284,39 @@ Inspect live endpoints, supported query parameters (`?page=`, `?sort=`, `?filter
 
 ---
 
-### b. Custom Dynamic SQL Endpoints (`/api/custom/*`)
-When your application requires complex joins, aggregations, or specialized business queries beyond standard CRUD, **you can create dynamic endpoints without modifying backend code**:
+### b. Server-Side JS Functions (`/api/fn/*` & `config.route`)
+When your application requires complex joins, paginated SQL reports, business logic, or custom route overrides without modifying Rust code, **create a JS Function**:
 
-1. Click **"+ New Custom API"**.
-2. Enter the route name (e.g., `user-summary`). The endpoint will be live at `/api/custom/user-summary`.
-3. Choose the HTTP method (`GET`, `POST`, `PUT`, or `DELETE`).
-4. Write SQL using parameterized placeholders (`:param`) to guarantee SQL injection safety:
-   ```sql
-   SELECT 
-     u.id, 
-     u.name, 
-     u.email, 
-     COUNT(o.id) AS total_orders, 
-     COALESCE(SUM(o.total_amount), 0) AS lifetime_spent
-   FROM users u
-   LEFT JOIN orders o ON o.user_id = u.id
-   WHERE u.created_at >= :since
-   GROUP BY u.id
-   ORDER BY lifetime_spent DESC
-   LIMIT :limit;
+1. Click **"+ New Function"** (or click **"Create JS Function"** directly from the Visual SQL Query Builder).
+2. Enter the function name (e.g., `user_summary`). The endpoint will be live at `/api/fn/user_summary` (or any custom path via `config.route`, e.g., `/api/users/:id/summary`).
+3. Choose the HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and access rule (e.g., `@request.auth.role = 'admin'`).
+4. Write synchronous JS using `ctx.collection(...)` (Active Record with auto-realtime SSE) or `ctx.db.paginate(...)` / `ctx.db.query(...)`:
+   ```js
+   export const config = {
+     methods: ["GET"],
+     rule: '@request.auth.role = "admin"',
+     timeoutMs: 10000,
+     description: "Lifetime spend per user",
+   };
+
+   export default function handler(req, ctx) {
+     return ctx.db.paginate(
+       `SELECT u.id, u.name, u.email, COUNT(o.id) AS total_orders,
+               COALESCE(SUM(o.total_amount), 0) AS lifetime_spent
+        FROM users u
+        LEFT JOIN orders o ON o.user_id = u.id
+        WHERE u.created_at >= ?
+        GROUP BY u.id
+        ORDER BY lifetime_spent DESC`,
+       [req.query.since || "2026-01-01"],
+       { page: Number(req.query.page || 1), perPage: Number(req.query.perPage || 10) }
+     );
+   }
    ```
-5. Set the access rule (e.g., `@request.auth.role = 'admin'`).
-6. Click **"Save Endpoint"**.
+5. Click **"Create Function"** (or press <kbd>Ctrl+S</kbd>). Use **Copy AI Prompt** to generate or refine functions with any AI assistant.
 
 Invoke it immediately from your frontend or curl:
-`GET http://127.0.0.1:8085/api/custom/user-summary?since=2026-01-01&limit=10`
+`GET http://127.0.0.1:8085/api/fn/user_summary?since=2026-01-01&page=1&perPage=10`
 
 ---
 
@@ -448,5 +455,5 @@ const unsubscribe = padi.table('posts').subscribe('*', (e) => {
 ## 🎯 Related Documentation
 - **[Tables & Collections Deep Dive](../02-core-concepts/TABLES_AND_COLLECTIONS.md)**
 - **[Decoupled File Storage Guide](../02-core-concepts/FILE_UPLOAD.md)**
-- **[API Config & Custom Dynamic SQL](../03-advanced/API_COLLECTION_GUIDE.md)**
+- **[JS Functions, Route Overrides & Postman Export](../03-advanced/API_COLLECTION_GUIDE.md)**
 - **[Frontend Integration Guide](../03-advanced/FRONTEND_INTEGRATION.md)**

@@ -49,8 +49,8 @@ Welcome to the official documentation for **PadiBase Studio** — a modern Backe
 
 ## 🎯 Advanced Capabilities & SDK
 
-- **[API Config, Custom Endpoints & Postman Export](03-advanced/API_COLLECTION_GUIDE.md)**: Live REST endpoints, custom dynamic SQL endpoints (`/api/custom/*`), cron tasks, and 1-click Postman v2.1 export.
-- **[Server-Side JS Functions](03-advanced/SERVER_SIDE_FUNCTIONS.md)**: Embedded JS runtime (`/api/fn/*`), hot-reload `./padi_functions/*.js`, multi-table transactions, AI `padibase.d.ts`, Rule Builder & Quick Query Builder.
+- **[JS Functions, Route Overrides & Postman Export](03-advanced/API_COLLECTION_GUIDE.md)**: Live REST endpoints, JS Functions (`/api/fn/*` & `config.route`), cron tasks, and 1-click Postman v2.1 export.
+- **[Server-Side JS Functions](03-advanced/SERVER_SIDE_FUNCTIONS.md)**: Embedded JS runtime (`/api/fn/*`), hot-reload `./padi_functions/*.js`, Active Record + auto-realtime SSE, `ctx.db.paginate`, `config.route`, AI `padibase.d.ts`, and Copy AI Prompt.
 - **[Cron & Scheduled Tasks](03-advanced/CRON_JOBS.md)**: Built-in Tokio cron scheduler, Visual Schedule Builder (Interval, Daily, Specific Days, Monthly, Yearly), and SQL/HTTP/JS Function jobs.
 - **[Frontend Integration & JS/TS SDK](03-advanced/FRONTEND_INTEGRATION.md)**: Official `padibase` SDK guide for Vue 3, React, Svelte, and Direct HTTP methods.
 - **[Multi-Database Engine](03-advanced/MULTI_DATABASE.md)**: Configuring SQLite (WAL), MySQL, MariaDB, and PostgreSQL + 2-Level Foreign Key introspection.

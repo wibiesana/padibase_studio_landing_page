@@ -1,6 +1,6 @@
-# ⚡ API Config, Custom Dynamic SQL & Postman Export
+# ⚡ JS Functions, Route Overrides & Postman Export
 
-The **API Config / Endpoints** workspace (`/_padibase/endpoints`) in PadiBase Studio serves as the command center for inspecting active REST API routes, creating **Custom Dynamic SQL Endpoints**, scheduling background **Cron Tasks**, and exporting your API specification to **Postman Collection v2.1.0** format in a single click.
+The **JS Functions** workspace (`/_padibase/endpoints`) in PadiBase Studio serves as the command center for authoring hot-reloaded **JS Functions (`/api/fn/*`)** & **Route Overrides (`config.route`)**, while **Settings → Cron & Tasks** schedules background jobs and the **API Exporter** exports your full specification to **Postman**, **Insomnia**, and **OpenAPI v3** in a single click.
 
 ---
 
@@ -8,8 +8,8 @@ The **API Config / Endpoints** workspace (`/_padibase/endpoints`) in PadiBase St
 
 1. [🧭 Workspace Overview](#1-workspace-overview)
 2. [📡 Live Auto-Generated REST Endpoints](#2-live-auto-generated-rest-endpoints)
-3. [🛠️ Custom Dynamic SQL Endpoints (/api/custom/*)](#3-custom-dynamic-sql-endpoints-apicustom)
-4. [⏰ Background Cron Tasks & Scheduled SQL](#4-background-cron-tasks--scheduled-sql)
+3. [🛠️ Server-Side JS Functions & Route Overrides (/api/fn/*)](#3-server-side-js-functions--route-overrides-apifn)
+4. [⏰ Background Cron Tasks & Scheduled Functions](#4-background-cron-tasks--scheduled-functions)
 5. [📑 1-Click Postman Collection v2.1.0 Exporter](#5-1-click-postman-collection-v210-exporter)
 6. [🚀 Importing into Postman, Insomnia & Bruno](#6-importing-into-postman-insomnia--bruno)
 
@@ -17,11 +17,11 @@ The **API Config / Endpoints** workspace (`/_padibase/endpoints`) in PadiBase St
 
 ## 1. 🧭 Workspace Overview
 
-Opening the **API Config** menu presents:
-- **Active Routes Catalog**: Live catalog of all REST endpoints generated for every Base and Auth collection.
-- **Access Rule Status**: Color-coded badges indicating if a route is `Public`, `Auth Required`, `Admin Only`, or `Owner Only`.
-- **Quick Export**: 1-click download of the entire system API specification in standard Postman v2.1.0 format.
-- **Custom Dynamic SQL Manager**: Visual interface to design and manage parameterized custom SQL endpoints.
+Opening **JS Functions** presents:
+- **Hot-Reloaded Function List**: All `.js` files in `padi_functions/` with `OVERRIDE` badges and HTTP method filters.
+- **Access Rule Status**: Visual Rule Builder & RBAC presets (`Public`, `Require Auth`, `Owner`, `Roles`).
+- **AI-Friendly Tooling**: 1-click **Sync .d.ts** (`padibase.d.ts` & `AGENTS.md`) and **Copy AI Prompt** for ChatGPT / Claude / IDE agents.
+- **Quick Export**: 1-click download of the entire system API specification (including JS Functions) in Postman, Insomnia, or OpenAPI v3 format.
 
 ---
 
@@ -54,39 +54,48 @@ Every collection automatically exposes standard high-performance REST routes:
 
 ---
 
-## 3. 🛠️ Custom Dynamic SQL Endpoints (`/api/custom/*`)
+## 3. 🛠️ Server-Side JS Functions & Route Overrides (`/api/fn/*`)
 
-When your application needs complex joins, reporting metrics, or business logic beyond CRUD, **you do not need to write Rust backend code**. Create dynamic endpoints directly from Studio:
+When your application needs complex joins, paginated SQL reports, or business logic beyond standard CRUD, **you do not need to recompile Rust backend code**. Create a JS Function directly from Studio or in `./padi_functions/*.js`:
 
-### Creating a Custom SQL Endpoint:
-1. Click **"+ New Custom API"**.
-2. **Route Name**: Enter an identifier (e.g., `monthly-revenue`). The route will be live at `/api/custom/monthly-revenue`.
-3. **HTTP Method**: Choose `GET`, `POST`, `PUT`, or `DELETE`.
-4. **Access Rule**: Specify who can call it (e.g., `@request.auth.role = 'admin'`).
-5. **Parameterized SQL Query**:
-   Use `:param_name` placeholders to prevent SQL injection:
-   ```sql
-   SELECT 
-     DATE_TRUNC('month', created_at) AS order_month,
-     COUNT(id) AS total_transactions,
-     SUM(total_amount) AS gross_revenue,
-     AVG(total_amount) AS average_ticket
-   FROM orders
-   WHERE status = 'completed' AND created_at >= :start_date
-   GROUP BY order_month
-   ORDER BY order_month DESC
-   LIMIT :limit;
+### Creating a JS Function:
+1. Click **"+ New Function"**.
+2. **Function Name**: Enter an identifier (e.g., `monthly_revenue`). The route will be live at `/api/fn/monthly_revenue` (or a custom path via `config.route`).
+3. **HTTP Methods & Access Rule**: Choose allowed methods and who can call it (e.g., `@request.auth.role = 'admin'`).
+4. **Synchronous JS Handler with `ctx.db.paginate`**:
+   ```js
+   export const config = {
+     methods: ["GET"],
+     rule: '@request.auth.role = "admin"',
+     timeoutMs: 10000,
+     description: "Monthly completed revenue report",
+   };
+
+   export default function handler(req, ctx) {
+     return ctx.db.paginate(
+       `SELECT DATE_TRUNC('month', created_at) AS order_month,
+               COUNT(id) AS total_transactions,
+               SUM(total_amount) AS gross_revenue,
+               AVG(total_amount) AS average_ticket
+        FROM orders
+        WHERE status = 'completed' AND created_at >= ?
+        GROUP BY order_month
+        ORDER BY order_month DESC`,
+       [req.query.start_date || "2026-01-01"],
+       { page: Number(req.query.page || 1), perPage: Number(req.query.perPage || 12) }
+     );
+   }
    ```
-6. Click **"Save Endpoint"**.
+5. Click **"Create Function"**.
 
-### Invoking the Custom Endpoint:
+### Invoking the JS Function:
 Pass query parameters for `GET` or JSON body for `POST`:
 ```bash
-curl -X GET "http://127.0.0.1:8085/api/custom/monthly-revenue?start_date=2026-01-01&limit=12" \
+curl -X GET "http://127.0.0.1:8085/api/fn/monthly_revenue?start_date=2026-01-01&page=1&perPage=12" \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
 
-PadiBase executes the query via an **SQLx Prepared Statement** and outputs clean native JSON:
+PadiBase executes the query via an **SQLx Prepared Statement** and outputs clean paginated JSON:
 ```json
 {
   "status": 200,

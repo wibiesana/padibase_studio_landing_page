@@ -12,7 +12,7 @@ The official **PadiBase JavaScript / TypeScript SDK** (`padibase`) provides a fa
 4. [📁 Decoupled Media Uploads](#4-decoupled-media-uploads)
 5. [⚡ Batch Operations: Mass Create & Delete](#5-batch-operations-mass-create--delete)
 6. [📡 Realtime SSE Stream Subscriptions](#6-realtime-sse-stream-subscriptions)
-7. [🛠️ Custom Dynamic SQL & Atomic Transactions](#7-custom-dynamic-sql--atomic-transactions)
+7. [🛠️ Server-Side JS Functions & Atomic Transactions](#7-server-side-js-functions--atomic-transactions)
 8. [💚 Vue 3 & React Component Examples](#8-vue-3--react-component-examples)
 
 ---
@@ -194,14 +194,14 @@ const unsubscribe = padi.table('posts').subscribe('*', (e) => {
 
 ---
 
-## 7. 🛠️ Custom Dynamic SQL & Atomic Transactions
+## 7. 🛠️ Server-Side JS Functions & Atomic Transactions
 
-### Calling a Custom Dynamic SQL Endpoint:
+### Calling a Server-Side JS Function:
 ```javascript
-// Invoking custom endpoints created via API Config:
-const stats = await padi.custom.get('monthly-revenue', {
-  start_date: '2026-01-01',
-  limit: 10
+// Invoking JS Functions created in padi_functions/ (or via config.route):
+const stats = await padi.fn('monthly_revenue', {
+  method: 'GET',
+  query: { start_date: '2026-01-01', page: 1, perPage: 10 }
 });
 console.log('Report analytics:', stats);
 ```

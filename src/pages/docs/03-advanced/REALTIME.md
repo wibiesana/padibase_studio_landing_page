@@ -37,3 +37,11 @@ unsubNew();
 Open the **Realtime Monitor** tab in the PadiBase Studio left rail to:
 - Inspect live `create`, `update`, and `delete` events across all tables in real time.
 - View full JSON payloads and timestamps for debugging frontend subscriptions.
+
+---
+
+## 3. Auto-Broadcast from Server-Side JS Functions
+
+When a collection has **Realtime** enabled, mutations performed via **Active Record (`ctx.collection(name)`)** inside JS Functions (`create`, `update`, `save`, `delete`) also automatically broadcast SSE events to `/api/realtime`:
+- Outside a transaction: broadcasted immediately after the database write succeeds.
+- Inside `ctx.db.transaction((tx) => { ... })`: queued and broadcasted **only after the transaction commits** (if the transaction rolls back, no events are sent).

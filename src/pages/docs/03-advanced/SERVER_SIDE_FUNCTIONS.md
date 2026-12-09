@@ -4,25 +4,19 @@ PadiBase Studio includes an **Embedded JavaScript Runtime** (`rquickjs` / QuickJ
 
 ---
 
-## 🎯 Why Server-Side Functions?
+## 🎯 Why Server-Side JS Functions?
 
-| Use Case | Auto CRUD (`/api/{table}`) | Custom SQL (`/api/custom/*`) | JS Functions (`/api/fn/*`) |
-|---|:---:|:---:|:---:|
-| Standard table CRUD & relations | ✅ | — | — |
-| Joins, aggregates, simple SQL | — | ✅ | ✅ |
-| Dynamic parent + N child items (`for` loop) | — | ❌ | ✅ |
-| Multi-query dashboard in 1 JSON response | — | ❌ | ✅ |
-| External HTTP calls + HMAC webhook verify | — | ❌ | ✅ |
-| Edit as local files with AI & Git | — | ❌ | ✅ |
+> **Note:** Legacy SQL Endpoints (`/api/custom/*` & `/api/endpoints`) have been consolidated into **JS Functions** so every custom endpoint is local-file-based, version-controlled, and AI-friendly.
 
-### SQL Endpoint vs JS Function: Pros, Cons & Speed
-- **Similarities**: Both are managed in **Custom API**, share the same **RBAC rules** (`public`, `authenticated`, `admin`, `Owner`, role expressions), support **atomic DB transactions**, and run with **zero binary recompile**.
-- **SQL Endpoint (`/api/custom/*` & `/api/{table}` overrides)**:
-  - **Pros**: Fastest execution (native Rust `Axum` → `SQLx` → JSON, < ~0.2–0.5 ms extra overhead in release builds) and can **override built-in `/api/{table}` routes**.
-  - **Cons**: Limited to static SQL statements (no dynamic `for` loops over JSON arrays, no outbound HTTP/webhook calls).
-- **JS Function (`/api/fn/*`)**:
-  - **Pros**: Full JS logic, **Active Record (`ctx.collection`)** with automatic **Resource Field Projection** & relations (plus `.raw()`), outbound `ctx.http` + `ctx.crypto`, Cron Job integration, and local `.js` files with `padibase.d.ts` autocomplete. Powered by **`rquickjs` (QuickJS-NG)** with zero-double-parse raw JSON streaming for near-native speed.
-  - **Cons**: Requires a C compiler when compiling from source (standard on Linux/macOS/MSVC/GitHub Actions) and cannot override `/api/{table}` directly.
+| Use Case | Auto CRUD (`/api/{table}`) | JS Functions (`/api/fn/*` & `config.route`) |
+|---|:---:|:---:|
+| Standard table CRUD & relations | ✅ | ✅ (via `ctx.collection()`) |
+| Override built-in `/api/{table}` routes | — | ✅ (`config.route`) |
+| Joins, aggregates, paginated SQL | — | ✅ (`ctx.db.paginate` / `query`) |
+| Dynamic parent + N child items (`for` loop) | — | ✅ |
+| Multi-query dashboard in 1 JSON response | — | ✅ |
+| External HTTP calls + HMAC webhook verify | — | ✅ |
+| Edit as local files with AI & Git | — | ✅ (`padibase.d.ts` & `AGENTS.md`) |
 
 #### Benchmark (`autocannon -c 100 -d 10`, release build)
 | Endpoint | Req/Sec (Avg) | Peak Req/Sec | p50 Latency | Avg Latency |
@@ -43,9 +37,9 @@ PadiBase Studio includes an **Embedded JavaScript Runtime** (`rquickjs` / QuickJ
 2. **In-Memory Source Cache & Pre-Compiled Worker Pool**:
    - `padiBase` caches preprocessed source + config in RAM and maintains a dedicated JS worker pool with pre-compiled handlers.
    - Whenever a `.js` file is modified (via IDE/AI or Studio UI), `mtime` & size are checked automatically for **instant hot-reload** without restarting the server.
-3. **Unified Custom API (`SQL & JS`) Studio**:
-   - Manage both SQL Endpoints and JS Functions side-by-side under **Custom API** in PadiBase Studio (`/_padibase/`).
-   - Includes **Visual Rule Builder**, **Quick Query Builder (`ctx.db`)** (1-click insert `ctx.db.query` / `queryOne` / `execute` / `transaction`), **Starter Templates**, and a **Live Test Runner** showing HTTP status, duration, JSON output, and `ctx.log` console output.
+3. **JS Functions Studio & Visual Query Builder Integration**:
+   - Manage all JS Functions and Route Overrides under **JS Functions** (`/_padibase/endpoints`) in PadiBase Studio.
+   - Includes **Copy AI Prompt** (copies live table schemas, RBAC roles, runtime rules, and current code), **Visual Rule Builder**, **Quick Query Builder (`ctx.db`)**, **Starter Templates**, **Live Test Runner** (with `req.params`, `req.query`, `req.body`, and `ctx.log`), and **1-click Create JS Function** from the Visual SQL Query Builder.
 
 ---
 
@@ -76,18 +70,20 @@ export const config = {
   methods: ["POST"],       // Allowed HTTP methods (default: ["GET", "POST"])
   rule: "authenticated",   // "public" | "authenticated" | "admin" | rule expression
   timeoutMs: 10000,        // Execution timeout in ms (100 - 60000)
+  // route: "/api/orders/:id",     // Optional: custom route or built-in collection override
+  // description: "Order summary", // Optional: shown in Studio & OpenAPI/Postman export
 };
 ```
 
-You can edit `config` directly in code or use the **Allowed HTTP Methods**, **Access Rule + Visual Rule Builder**, and **Timeout** controls in the Studio UI (two-way synced).
+You can edit `config` directly in code (single-line or multi-line, or `// @route` directives) or use the **Allowed HTTP Methods**, **Access Rule + Visual Rule Builder**, **Timeout**, **Route Override**, and **Description** controls in the Studio UI (two-way synced).
 
 ---
 
 ## 📚 Context API Reference (`req` & `ctx`)
 
-- **`req`**: `{ method, path, query, headers, body }` (`headers` keys are lowercased).
+- **`req`**: `{ method, path, params, query, headers, body }` (`params` holds matched segments from `config.route`; `headers` keys are lowercased).
 - **`ctx.auth`**: `{ id, email, role, isAdmin }` from the verified JWT Bearer token, or `null` if unauthenticated.
-- **`ctx.collection(name)` / `ctx.model(name)`**: Active Record helper backed by PadiBase's native record engine (returns the **exact same JSON shape as PadiBase's built-in REST API**):
+- **`ctx.collection(name)` / `ctx.model(name)`**: Active Record helper backed by PadiBase's native record engine (returns the **exact same JSON shape as PadiBase's built-in REST API**, and **automatically broadcasts Realtime SSE events** when `realtime` is enabled on the collection — or after `ctx.db.transaction` commits):
   - `.list(opts?)` / `.get(opts?)`: Returns `{ page, perPage, totalItems, totalPages, items }`.
   - `.getOne(id, opts?)` / `.findById(id, opts?)` / `.first(filter?, opts?)`: Returns full `Record` JSON or `null`.
   - `.create(data)` / `.update(id, data)` / `.save(data)`: Returns full `Record` JSON (with auto ID, schema defaults, and timestamps).
@@ -96,8 +92,9 @@ You can edit `config` directly in code or use the **Allowed HTTP Methods**, **Ac
   - Fluent chain: `.where(filter).sort(expr).expand(rel).page(n).perPage(n)` (and `tx.collection(name)` inside `ctx.db.transaction`).
 - **`ctx.db.query(sql, params?)`**: Returns `Row[]`.
 - **`ctx.db.queryOne(sql, params?)`**: Returns `Row | null`.
+- **`ctx.db.paginate(sql, params?, { page, perPage })`**: Runs a `SELECT`/`WITH` query with automatic `totalItems` & `totalPages` counting and `LIMIT`/`OFFSET`, returning `{ page, perPage, totalItems, totalPages, items }`.
 - **`ctx.db.execute(sql, params?)`**: Returns `{ rowsAffected, lastInsertId }`.
-- **`ctx.db.transaction((tx) => { ... })`**: Atomic `BEGIN ... COMMIT` block (`tx.query`, `tx.queryOne`, `tx.execute`). Any uncaught `throw new Error(...)` automatically rolls back the transaction.
+- **`ctx.db.transaction((tx) => { ... })`**: Atomic `BEGIN ... COMMIT` block (`tx.query`, `tx.queryOne`, `tx.paginate`, `tx.execute`, `tx.collection`). Any uncaught `throw new Error(...)` automatically rolls back the transaction and discards queued realtime events.
 - **`ctx.http.get / post / put / patch / delete(url, options?)`**: Synchronous HTTP client (`{ status, ok, headers, body, text }`). Relative `/api/...` URLs target the local PadiBase instance.
 - **`ctx.crypto.hmacSha256(secret, data)`**: Hex HMAC-SHA256 digest.
 - **`ctx.crypto.sha256(data)`**: Hex SHA-256 digest.

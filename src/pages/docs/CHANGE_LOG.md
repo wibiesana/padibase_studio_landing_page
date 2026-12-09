@@ -4,6 +4,27 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [0.4.0] - 2026-12-09
+
+### ⚡ Consolidated Custom API into AI-Friendly JS Functions
+- **Removed Legacy SQL Endpoints (`/api/endpoints`, `/api/custom/*`, `/api/e/*`)**:
+  - Removed `api/custom.rs`, `_endpoints` management endpoints, and the SQL Endpoint editor UI to reduce binary/UI overhead and standardize on AI-friendly **JS Functions (`/api/fn/*`)**.
+  - Kept admin-only `/api/sql` and `/api/transactions` for direct Visual Query Builder & batch execution.
+- **Route Overrides (`config.route` & `req.params`)**:
+  - JS Functions can now expose custom routes or override built-in collection endpoints (e.g. `route: "/api/orders/:id"` or `route: "/api/collections/orders/records"`), with matched path parameters available in `req.params`.
+  - Supports both multi-line and single-line `export const config = { ... }` as well as `// @route` / `// @description` directives.
+- **Active Record Auto-Realtime SSE**:
+  - `ctx.collection(name).create / update / save / delete` now automatically broadcasts `RealtimeMessage` events when `realtime` is enabled on the collection.
+  - Mutations inside `ctx.db.transaction(...)` queue events and broadcast only after a successful commit (and discard them on rollback).
+- **Paginated SQL (`ctx.db.paginate` & `tx.paginate`)**:
+  - Built-in SQL pagination helper returning `{ page, perPage, totalItems, totalPages, items }` with automatic `COUNT(*)` and `LIMIT`/`OFFSET`.
+- **AI-First Studio & Context Upgrades**:
+  - Added **Copy AI Prompt** button in the JS Function editor (copies live table schemas, RBAC roles, runtime rules, and current code).
+  - Added **Path Params (`req.params`)** inputs in the Live Test Runner, **Route Override** quick presets, and 1-click **Create JS Function** conversion from Visual Query Builder.
+  - Updated `padibase.d.ts`, `AGENTS.md`, and Postman / Insomnia / OpenAPI v3 exports to use JS Functions and `/api/functions`.
+
+---
+
 ## [0.3.0] - 2026-12-08
 
 ### 🌟 Added in PadiBase Studio, Backend & JS SDK
