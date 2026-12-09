@@ -1,6 +1,6 @@
 # ⚡ Server-Side JS Functions (`/api/fn/*`)
 
-PadiBase Studio includes an **Embedded JavaScript Runtime** (`boa_engine`) inside the single Rust executable. Write custom business logic, multi-table atomic transactions, multi-query dashboard aggregations, external API integrations, and webhook signature verifiers in `./padi_functions/*.js` — with **automatic hot-reload**, **in-memory pre-compiled worker pool**, and **zero binary recompilation**.
+PadiBase Studio includes an **Embedded JavaScript Runtime** (`rquickjs` / QuickJS-NG) inside the single Rust executable. Write custom business logic, multi-table atomic transactions, multi-query dashboard aggregations, external API integrations, webhook signature verifiers, and Active Record CRUD in `./padi_functions/*.js` — with **automatic hot-reload**, **in-memory pre-compiled worker pool**, **zero-double-parse JSON streaming**, and **zero binary recompilation**.
 
 ---
 
@@ -21,8 +21,16 @@ PadiBase Studio includes an **Embedded JavaScript Runtime** (`boa_engine`) insid
   - **Pros**: Fastest execution (native Rust `Axum` → `SQLx` → JSON, < ~0.2–0.5 ms extra overhead in release builds) and can **override built-in `/api/{table}` routes**.
   - **Cons**: Limited to static SQL statements (no dynamic `for` loops over JSON arrays, no outbound HTTP/webhook calls).
 - **JS Function (`/api/fn/*`)**:
-  - **Pros**: Full JS logic, **Active Record (`ctx.collection`)** with automatic **Resource Field Projection** & relations (plus `.raw()`), outbound `ctx.http` + `ctx.crypto`, Cron Job integration, and local `.js` files with `padibase.d.ts` autocomplete.
-  - **Cons**: Slight JS engine & JSON bridge overhead (~0.5–2 ms via pre-compiled `boa_engine` worker pool + 500ms stat cache in release builds) and cannot override `/api/{table}` directly.
+  - **Pros**: Full JS logic, **Active Record (`ctx.collection`)** with automatic **Resource Field Projection** & relations (plus `.raw()`), outbound `ctx.http` + `ctx.crypto`, Cron Job integration, and local `.js` files with `padibase.d.ts` autocomplete. Powered by **`rquickjs` (QuickJS-NG)** with zero-double-parse raw JSON streaming for near-native speed.
+  - **Cons**: Requires a C compiler when compiling from source (standard on Linux/macOS/MSVC/GitHub Actions) and cannot override `/api/{table}` directly.
+
+#### Benchmark (`autocannon -c 100 -d 10`, release build)
+| Endpoint | Req/Sec (Avg) | Peak Req/Sec | p50 Latency | Avg Latency |
+|---|---:|---:|---:|---:|
+| `/api/fn/*` (**`rquickjs`** + raw JSON streaming) | **7,039 req/s** | **7,327 req/s** | **6 ms** | **13.71 ms** |
+| `/api/{table}` (Native Rust built-in CRUD) | **6,296 req/s** | 6,415 req/s | 15 ms | 15.38 ms |
+
+> *Note: Sample local benchmark results — actual throughput and latency may vary depending on hardware, OS, database engine, query complexity, and workload.*
 
 ---
 
