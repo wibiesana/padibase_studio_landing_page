@@ -11,8 +11,9 @@ Security guidelines and built-in protections provided by Padi Rust Api Framework
 - [🔑 2. Password Hashing (Bcrypt)](#2-password-hashing-bcrypt)
 - [🎫 3. Stateless JWT Bearer Token Security](#3-stateless-jwt-bearer-token-security)
 - [🌐 4. CORS Hardening](#4-cors-hardening)
-- [🛡️ 5. Input Validation & Sanitization](#5-input-validation--sanitization)
-- [📁 6. File Upload Traversal & Extension Hardening](#6-file-upload-traversal--extension-hardening)
+- [🔐 5. Admin UI & IP Allowlist (`/_padibase`)](#5-admin-ui--ip-allowlist-_padibase)
+- [🛡️ 6. Input Validation & Sanitization](#6-input-validation--sanitization)
+- [📁 7. File Upload Traversal & Extension Hardening](#7-file-upload-traversal--extension-hardening)
 
 ---
 
@@ -67,7 +68,24 @@ CORS_ALLOWED_ORIGINS=https://app.yourdomain.com,https://admin.yourdomain.com
 
 ---
 
-## 🛡️ 5. Input Validation & Sanitization
+## 🔐 5. Admin UI & IP Allowlist (`/_padibase`)
+
+In production, keep `APP_HOST=127.0.0.1` behind a reverse proxy or restrict access to `/_padibase`, `/dashboard`, and admin APIs (`/api/admins/*`, `/api/collections/*`, `/api/functions/*`, `/api/settings/*`, `/api/backups/*`, `/api/sql`) using `.env`:
+
+```env
+# Set to false to completely disable /_padibase and /dashboard UI (returns 404)
+ADMIN_UI_ENABLED=true
+
+# Comma-separated IP allowlist for admin UI & admin APIs (supports `localhost`, IPv4, IPv6)
+# Leave empty or `*` to allow from any IP (only recommended behind VPN/reverse proxy auth)
+ADMIN_ALLOWED_IPS=127.0.0.1,::1
+```
+
+- When `ADMIN_ALLOWED_IPS` is set, requests from unlisted IPs receive `403 Forbidden`, while public/app routes (`/api/{collection}`, `/api/fn/*`) remain accessible.
+
+---
+
+## 🛡️ 6. Input Validation & Sanitization
 
 Always validate incoming request bodies using `Validator`:
 
@@ -85,7 +103,7 @@ let d = Validator::new(
 
 ---
 
-## 📁 6. File Upload Traversal & Extension Hardening
+## 📁 7. File Upload Traversal & Extension Hardening
 
 `padi_core::file::File` enforces:
 1. **Blacklist of Dangerous Extensions:** `.php`, `.exe`, `.bat`, `.sh`, `.py`, `.js`, `.dll`, etc.

@@ -221,6 +221,9 @@ export default function handler(req, ctx) {
 
 ## 🧩 Example: Active Record CRUD (`padi_functions/active_record.js`)
 
+> [!NOTE]
+> **Internal CRUD vs JS Functions:** If you only need standard single-table CRUD (`/api/<table>`, `/api/<table>/:id`) with the exact same behavior, **always prefer PadiBase's built-in Rust REST API** (zero code to maintain, native field/relation projections, RBAC rules, and automatic Realtime SSE). The CRUD examples below are **reference templates** for when you need to add custom validation, business logic, or response shaping.
+
 Use `ctx.collection(name)` when you want **native PadiBase REST responses** (`{ page, perPage, totalItems, totalPages, items }` and full `Record` objects) out of the box, with full flexibility to customize the response whenever needed:
 
 ```js
