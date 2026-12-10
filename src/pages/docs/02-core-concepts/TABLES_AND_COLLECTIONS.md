@@ -335,6 +335,43 @@ await padi.table('tags').deleteBatch([1, 2, 3]);
 
 ---
 
+## 13. 🛠️ AI-Friendly Schema Migrations (`padiBase migrate` — Development Only)
+
+PadiBase includes a CLI migration runner designed for local development and AI coding assistants:
+
+1. Create JSON schema files inside `./padi_migrations/` (sorted alphabetically, e.g. `001_create_posts.json`):
+```json
+{
+  "name": "posts",
+  "type": "base",
+  "realtime": true,
+  "blameable": true,
+  "schema": [
+    { "name": "title", "type": "text", "required": true },
+    { "name": "slug", "type": "text", "required": true, "unique": true },
+    { "name": "is_published", "type": "bool" },
+    { "name": "author_id", "type": "relation", "options": { "collectionId": "users" } }
+  ]
+}
+```
+*(You can also pass an array `[ ... ]` or `{ "collections": [ ... ] }` in a single migration file.)*
+
+2. Run the migration CLI:
+```bash
+padiBase migrate
+# Optional flags:
+#   --path ./padi_migrations   Custom migrations directory
+#   --force                    Re-apply already recorded migrations
+```
+
+> [!IMPORTANT]
+> **Strictly Development-Only:** `padiBase migrate` checks `APP_ENV` and **refuses to execute** in production (`APP_ENV=production`). It only runs when `APP_ENV` is `development`, `dev`, or `local`.
+
+- **Default Access Rules (when omitted):** `listRule` & `viewRule` default to `"public"`, while `createRule`, `updateRule`, and `deleteRule` default to `'@request.auth.id != ""'` (authenticated users only).
+- **Auto-Syncs AI Context:** After applying migrations, PadiBase automatically updates `_migrations`, `_collections`, `padi_functions/AGENTS.md`, and `padi_functions/padibase.d.ts`.
+
+---
+
 ## 🎯 Related Documentation
 - **[Decoupled File Storage Guide](FILE_UPLOAD.md)**
 - **[Authentication & JWT Reference](AUTHENTICATION.md)**
