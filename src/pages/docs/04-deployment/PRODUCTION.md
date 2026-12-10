@@ -63,3 +63,34 @@ Guidelines for running Padi Rust Framework in mission-critical production enviro
        }
    }
    ```
+
+---
+
+## 🌐 Multi-Node & Horizontal Scaling
+
+When running multiple `padiBase` instances behind a Load Balancer with a shared **PostgreSQL / MySQL / MariaDB** database, configure the following `.env` variables:
+
+```env
+# 1. Cross-node Realtime SSE via Redis Pub/Sub
+REALTIME_REDIS_URL=redis://127.0.0.1:6379
+REALTIME_REDIS_CHANNEL=padibase:realtime
+
+# 2. Shared Storage Directory (e.g. NFS / EFS / SMB mount across nodes)
+STORAGE_DIR=/mnt/nfs/padibase_storage
+
+# 3. Cron Scheduler Coordination (atomic DB lock per job/minute in `_cron_locks`)
+CRON_ENABLED=true
+CRON_DISTRIBUTED_LOCK=true
+
+# 4. RAM Metadata & Settings Cache TTL (auto-refresh `_collections` & `_params` across nodes)
+SCHEMA_CACHE_TTL_SECS=30
+```
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `REALTIME_REDIS_URL` | *(empty)* | Enables Redis Pub/Sub (`redis://[:pass@]host[:port][/db]`) so mutations on any node broadcast SSE events to clients connected to all nodes. |
+| `REALTIME_REDIS_CHANNEL` | `padibase:realtime` | Redis Pub/Sub channel name shared by all nodes. |
+| `STORAGE_DIR` | `<data_dir>/storage` | Overrides local storage path so all nodes read/write the same shared volume (and also deploy `./padi_functions/` consistently via Git/CI-CD or shared mount). |
+| `CRON_ENABLED` | `true` | Set `false` on worker nodes if you want only a dedicated node or external scheduler to execute cron jobs. |
+| `CRON_DISTRIBUTED_LOCK` | `true` | Uses an atomic `PRIMARY KEY` lock in `_cron_locks` so each due cron job runs on **only one node** per minute. |
+| `SCHEMA_CACHE_TTL_SECS` | `0` | Refreshes `_collections`, table metadata, relations, and `_params` RAM cache every *N* seconds (`0` = never expire for single-node setups). |
