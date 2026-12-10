@@ -10,7 +10,7 @@ PadiBase Studio includes an **Embedded JavaScript Runtime** (`rquickjs` / QuickJ
 
 | Use Case | Auto CRUD (`/api/{table}`) | JS Functions (`/api/fn/*` & `config.route`) |
 |---|:---:|:---:|
-| Standard table CRUD & relations | ✅ | ✅ (via `ctx.collection()`) |
+| Standard table CRUD & relations | ✅ | ✅ (via `ctx.table()`) |
 | Override built-in `/api/{table}` routes | — | ✅ (`config.route`) |
 | Joins, aggregates, paginated SQL | — | ✅ (`ctx.db.paginate` / `query`) |
 | Dynamic parent + N child items (`for` loop) | — | ✅ |
@@ -83,13 +83,13 @@ You can edit `config` directly in code (single-line or multi-line, or `// @route
 
 - **`req`**: `{ method, path, params, query, headers, body }` (`params` holds matched segments from `config.route`; `headers` keys are lowercased).
 - **`ctx.auth`**: `{ id, email, role, isAdmin }` from the verified JWT Bearer token, or `null` if unauthenticated.
-- **`ctx.collection(name)` / `ctx.model(name)`**: Active Record helper backed by PadiBase's native record engine (returns the **exact same JSON shape as PadiBase's built-in REST API**, and **automatically broadcasts Realtime SSE events** when `realtime` is enabled on the collection — or after `ctx.db.transaction` commits):
+- **`ctx.table(name)`**: Active Record helper backed by PadiBase's native record engine (returns the **exact same JSON shape as PadiBase's built-in REST API**, and **automatically broadcasts Realtime SSE events** when `realtime` is enabled on the table — or after `ctx.db.transaction` commits):
   - `.list(opts?)` / `.get(opts?)`: Returns `{ page, perPage, totalItems, totalPages, items }`.
   - `.getOne(id, opts?)` / `.findById(id, opts?)` / `.first(filter?, opts?)`: Returns full `Record` JSON or `null`.
   - `.create(data)` / `.update(id, data)` / `.save(data)`: Returns full `Record` JSON (with auto ID, schema defaults, and timestamps).
   - `.delete(id)` / `.remove(id)`: Returns `{ deleted, id }`.
   - `.count(filter?)`: Returns matching row count.
-  - Fluent chain: `.where(filter).sort(expr).expand(rel).page(n).perPage(n)` (and `tx.collection(name)` inside `ctx.db.transaction`).
+  - Fluent chain: `.where(filter).sort(expr).expand(rel).page(n).perPage(n)` (and `tx.table(name)` inside `ctx.db.transaction`).
 - **`ctx.db.query(sql, params?)`**: Returns `Row[]`.
 - **`ctx.db.queryOne(sql, params?)`**: Returns `Row | null`.
 - **`ctx.db.paginate(sql, params?, { page, perPage })`**: Runs a `SELECT`/`WITH` query with automatic `totalItems` & `totalPages` counting and `LIMIT`/`OFFSET`, returning `{ page, perPage, totalItems, totalPages, items }`.
@@ -182,7 +182,7 @@ export default function handler(req, ctx) {
       lineItems.push({ ...row, unit_price: item.sell_price, discount: Number(row.discount || 0), sub_total: lineSub });
     }
 
-    const primary = tx.collection("sales").create({
+    const primary = tx.table("sales").create({
       invoice_number: invoice_number || `INV-${Date.now()}`,
       sale_data: new Date().toISOString().slice(0, 10),
       sub_total: subTotal,
@@ -195,7 +195,7 @@ export default function handler(req, ctx) {
     });
 
     for (const line of lineItems) {
-      tx.collection("sale_items").create({
+      tx.table("sale_items").create({
         sale_id: primary.id,
         item_id: line.item_id,
         quantity: line.quantity,
@@ -224,7 +224,7 @@ export default function handler(req, ctx) {
 > [!NOTE]
 > **Internal CRUD vs JS Functions:** If you only need standard single-table CRUD (`/api/<table>`, `/api/<table>/:id`) with the exact same behavior, **always prefer PadiBase's built-in Rust REST API** (zero code to maintain, native field/relation projections, RBAC rules, and automatic Realtime SSE). The CRUD examples below are **reference templates** for when you need to add custom validation, business logic, or response shaping.
 
-Use `ctx.collection(name)` when you want **native PadiBase REST responses** (`{ page, perPage, totalItems, totalPages, items }` and full `Record` objects) out of the box, with full flexibility to customize the response whenever needed:
+Use `ctx.table(name)` when you want **native PadiBase REST responses** (`{ page, perPage, totalItems, totalPages, items }` and full `Record` objects) out of the box, with full flexibility to customize the response whenever needed:
 
 ```js
 export const config = {
@@ -238,7 +238,7 @@ export const config = {
  * @param {import('./padibase').PadiContext} ctx
  */
 export default function handler(req, ctx) {
-  const customers = ctx.collection("customer");
+  const customers = ctx.table("customer");
 
   if (req.method === "GET") {
     if (req.query.id) {
@@ -347,7 +347,7 @@ When you prefer separate files per operation, each endpoint can use either **Act
 export const config = { methods: ["GET"], rule: "authenticated", timeoutMs: 10000 };
 
 export default function handler(req, ctx) {
-  const items = ctx.collection("items");
+  const items = ctx.table("items");
   if (req.query.id) {
     const row = items.getOne(req.query.id);
     return row || ctx.error("Item not found", 404);
@@ -390,7 +390,7 @@ export default function handler(req, ctx) {
   const { code, name, stock = 0, buy_price = 0, sell_price = 0 } = req.body || {};
   if (!code || !name) return ctx.error("code and name are required", 400);
 
-  const created = ctx.collection("items").create({
+  const created = ctx.table("items").create({
     code,
     name,
     stock: Number(stock),
@@ -426,7 +426,7 @@ export const config = { methods: ["PATCH", "PUT"], rule: "authenticated", timeou
 export default function handler(req, ctx) {
   const id = req.params.id ?? req.body?.id ?? req.query.id;
   if (!id) return ctx.error("id is required", 400);
-  return ctx.json(ctx.collection("items").update(id, req.body || {}));
+  return ctx.json(ctx.table("items").update(id, req.body || {}));
 }
 ```
 
@@ -456,7 +456,7 @@ export const config = { methods: ["DELETE"], rule: "authenticated", timeoutMs: 1
 export default function handler(req, ctx) {
   const id = req.params.id ?? req.body?.id ?? req.query.id;
   if (!id) return ctx.error("id is required", 400);
-  return ctx.json(ctx.collection("items").delete(id));
+  return ctx.json(ctx.table("items").delete(id));
 }
 ```
 
