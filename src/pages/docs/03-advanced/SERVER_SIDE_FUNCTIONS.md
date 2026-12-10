@@ -160,46 +160,60 @@ export const config = {
  * @param {import('./padibase').PadiContext} ctx
  */
 export default function handler(req, ctx) {
-  const { items } = req.body || {};
+  const { customer_id, invoice_number, payment_method = "cash", items = [] } = req.body || {};
   if (!Array.isArray(items) || items.length === 0) {
     return ctx.error("Cart items are required", 400);
   }
 
-  const order = ctx.db.transaction((tx) => {
-    let total = 0;
-    for (const item of items) {
-      const prod = tx.queryOne(
-        "SELECT id, price, stock FROM products WHERE id = ?",
-        [item.product_id]
+  const sale = ctx.db.transaction((tx) => {
+    let subTotal = 0;
+    const lineItems = [];
+
+    for (const row of items) {
+      const item = tx.queryOne(
+        "SELECT id, name, stock, sell_price FROM items WHERE id = ?",
+        [row.item_id]
       );
-      if (!prod || prod.stock < item.qty) {
-        throw new Error("Insufficient stock for product #" + item.product_id);
+      if (!item || item.stock < row.quantity) {
+        throw new Error("Insufficient stock for item #" + row.item_id);
       }
-      total += prod.price * item.qty;
+      const lineSub = (item.sell_price * row.quantity) - Number(row.discount || 0);
+      subTotal += lineSub;
+      lineItems.push({ ...row, unit_price: item.sell_price, discount: Number(row.discount || 0), sub_total: lineSub });
     }
 
-    const res = tx.execute(
-      "INSERT INTO orders (user_id, total, status) VALUES (?, ?, 'pending')",
-      [ctx.auth.id, total]
-    );
-    const orderId = res.lastInsertId;
+    const primary = tx.collection("sales").create({
+      invoice_number: invoice_number || `INV-${Date.now()}`,
+      sale_data: new Date().toISOString().slice(0, 10),
+      sub_total: subTotal,
+      discount_amount: 0,
+      tax_amount: 0,
+      grand_total: subTotal,
+      payment_method,
+      status: "paid",
+      customer_id: customer_id || null,
+    });
 
-    for (const item of items) {
+    for (const line of lineItems) {
+      tx.collection("sale_items").create({
+        sale_id: primary.id,
+        item_id: line.item_id,
+        quantity: line.quantity,
+        unit_price: line.unit_price,
+        discount: line.discount,
+        sub_total: line.sub_total,
+      });
       tx.execute(
-        "INSERT INTO order_items (order_id, product_id, qty) VALUES (?, ?, ?)",
-        [orderId, item.product_id, item.qty]
-      );
-      tx.execute(
-        "UPDATE products SET stock = stock - ? WHERE id = ?",
-        [item.qty, item.product_id]
+        "UPDATE items SET stock = stock - ? WHERE id = ?",
+        [line.quantity, line.item_id]
       );
     }
 
-    return { orderId, total };
+    return primary;
   });
 
-  ctx.log("Created order", order.orderId);
-  return ctx.json(order, 201);
+  ctx.log("Created sale", sale.id);
+  return ctx.json(sale, 201);
 }
 ```
 
@@ -245,5 +259,289 @@ export default function handler(req, ctx) {
   }
 
   return customers.delete(req.body?.id ?? req.query.id);
+}
+```
+
+---
+
+## 🗄️ Example: Standard Raw SQL CRUD (`padi_functions/items_raw.js`)
+
+Use `ctx.db.query`, `ctx.db.queryOne`, `ctx.db.paginate`, and `ctx.db.execute` directly when you want full SQL control without Active Record (`ctx.collection`):
+
+```js
+export const config = {
+  methods: ["GET", "POST", "PATCH", "DELETE"],
+  rule: "authenticated",
+  timeoutMs: 10000,
+};
+
+/**
+ * @param {import('./padibase').PadiRequest} req
+ * @param {import('./padibase').PadiContext} ctx
+ */
+export default function handler(req, ctx) {
+  if (req.method === "GET") {
+    if (req.query.id) {
+      const item = ctx.db.queryOne(
+        "SELECT id, code, name, stock, buy_price, sell_price FROM items WHERE id = ?",
+        [req.query.id]
+      );
+      return item ? ctx.json(item) : ctx.error("Item not found", 404);
+    }
+
+    const q = (req.query.q || "").trim();
+    const whereSql = q ? "WHERE name LIKE ? OR code LIKE ?" : "";
+    const params = q ? [`%${q}%`, `%${q}%`] : [];
+    return ctx.db.paginate(
+      `SELECT id, code, name, stock, buy_price, sell_price FROM items ${whereSql} ORDER BY name ASC`,
+      params,
+      { page: Number(req.query.page || 1), perPage: Number(req.query.perPage || 20) }
+    );
+  }
+
+  if (req.method === "POST") {
+    const { code, name, stock = 0, buy_price = 0, sell_price = 0 } = req.body || {};
+    if (!code || !name) return ctx.error("code and name are required", 400);
+
+    const id = ctx.crypto.uuid().replace(/-/g, "").slice(0, 15);
+    ctx.db.execute(
+      "INSERT INTO items (id, code, name, stock, buy_price, sell_price) VALUES (?, ?, ?, ?, ?, ?)",
+      [id, code, name, Number(stock), Number(buy_price), Number(sell_price)]
+    );
+    return ctx.json(ctx.db.queryOne("SELECT * FROM items WHERE id = ?", [id]), 201);
+  }
+
+  if (req.method === "PATCH") {
+    const id = req.body?.id ?? req.query.id;
+    if (!id) return ctx.error("id is required", 400);
+
+    const { name, stock, sell_price } = req.body || {};
+    const res = ctx.db.execute(
+      "UPDATE items SET name = COALESCE(?, name), stock = COALESCE(?, stock), sell_price = COALESCE(?, sell_price) WHERE id = ?",
+      [name ?? null, stock ?? null, sell_price ?? null, id]
+    );
+    if (res.rowsAffected === 0) return ctx.error("Item not found", 404);
+    return ctx.json(ctx.db.queryOne("SELECT * FROM items WHERE id = ?", [id]));
+  }
+
+  const id = req.body?.id ?? req.query.id;
+  if (!id) return ctx.error("id is required", 400);
+  const res = ctx.db.execute("DELETE FROM items WHERE id = ?", [id]);
+  if (res.rowsAffected === 0) return ctx.error("Item not found", 404);
+  return ctx.json({ deleted: true, id });
+}
+```
+
+---
+
+## 🔀 Example: Single-Purpose Endpoints (`GET`, `CREATE`, `UPDATE`, `DELETE`)
+
+When you prefer separate files per operation, each endpoint can use either **Active Record** or **Raw SQL**:
+
+### 1. GET List & Detail
+**Active Record (`padi_functions/items_get_ar.js`)**
+```js
+export const config = { methods: ["GET"], rule: "authenticated", timeoutMs: 10000 };
+
+export default function handler(req, ctx) {
+  const items = ctx.collection("items");
+  if (req.query.id) {
+    const row = items.getOne(req.query.id);
+    return row || ctx.error("Item not found", 404);
+  }
+  return items
+    .where(req.query.q ? `name LIKE '%${req.query.q}%'` : "")
+    .sort("name")
+    .page(Number(req.query.page || 1))
+    .perPage(Number(req.query.perPage || 20))
+    .list();
+}
+```
+
+**Raw SQL (`padi_functions/items_get_sql.js`)**
+```js
+export const config = { methods: ["GET"], rule: "authenticated", timeoutMs: 10000 };
+
+export default function handler(req, ctx) {
+  if (req.query.id) {
+    const row = ctx.db.queryOne("SELECT * FROM items WHERE id = ?", [req.query.id]);
+    return row ? ctx.json(row) : ctx.error("Item not found", 404);
+  }
+  const q = (req.query.q || "").trim();
+  const whereSql = q ? "WHERE name LIKE ? OR code LIKE ?" : "";
+  const params = q ? [`%${q}%`, `%${q}%`] : [];
+  return ctx.db.paginate(
+    `SELECT * FROM items ${whereSql} ORDER BY name ASC`,
+    params,
+    { page: Number(req.query.page || 1), perPage: Number(req.query.perPage || 20) }
+  );
+}
+```
+
+### 2. CREATE (`POST`)
+**Active Record (`padi_functions/items_create_ar.js`)**
+```js
+export const config = { methods: ["POST"], rule: "authenticated", timeoutMs: 10000 };
+
+export default function handler(req, ctx) {
+  const { code, name, stock = 0, buy_price = 0, sell_price = 0 } = req.body || {};
+  if (!code || !name) return ctx.error("code and name are required", 400);
+
+  const created = ctx.collection("items").create({
+    code,
+    name,
+    stock: Number(stock),
+    buy_price: Number(buy_price),
+    sell_price: Number(sell_price),
+  });
+  return ctx.json(created, 201);
+}
+```
+
+**Raw SQL (`padi_functions/items_create_sql.js`)**
+```js
+export const config = { methods: ["POST"], rule: "authenticated", timeoutMs: 10000 };
+
+export default function handler(req, ctx) {
+  const { code, name, stock = 0, buy_price = 0, sell_price = 0 } = req.body || {};
+  if (!code || !name) return ctx.error("code and name are required", 400);
+
+  const id = ctx.crypto.uuid().replace(/-/g, "").slice(0, 15);
+  ctx.db.execute(
+    "INSERT INTO items (id, code, name, stock, buy_price, sell_price) VALUES (?, ?, ?, ?, ?, ?)",
+    [id, code, name, Number(stock), Number(buy_price), Number(sell_price)]
+  );
+  return ctx.json(ctx.db.queryOne("SELECT * FROM items WHERE id = ?", [id]), 201);
+}
+```
+
+### 3. UPDATE (`PATCH` / `PUT`)
+**Active Record (`padi_functions/items_update_ar.js`)**
+```js
+export const config = { methods: ["PATCH", "PUT"], rule: "authenticated", timeoutMs: 10000 };
+
+export default function handler(req, ctx) {
+  const id = req.params.id ?? req.body?.id ?? req.query.id;
+  if (!id) return ctx.error("id is required", 400);
+  return ctx.json(ctx.collection("items").update(id, req.body || {}));
+}
+```
+
+**Raw SQL (`padi_functions/items_update_sql.js`)**
+```js
+export const config = { methods: ["PATCH", "PUT"], rule: "authenticated", timeoutMs: 10000 };
+
+export default function handler(req, ctx) {
+  const id = req.params.id ?? req.body?.id ?? req.query.id;
+  if (!id) return ctx.error("id is required", 400);
+
+  const { name, stock, sell_price } = req.body || {};
+  const res = ctx.db.execute(
+    "UPDATE items SET name = COALESCE(?, name), stock = COALESCE(?, stock), sell_price = COALESCE(?, sell_price) WHERE id = ?",
+    [name ?? null, stock ?? null, sell_price ?? null, id]
+  );
+  if (res.rowsAffected === 0) return ctx.error("Item not found", 404);
+  return ctx.json(ctx.db.queryOne("SELECT * FROM items WHERE id = ?", [id]));
+}
+```
+
+### 4. DELETE
+**Active Record (`padi_functions/items_delete_ar.js`)**
+```js
+export const config = { methods: ["DELETE"], rule: "authenticated", timeoutMs: 10000 };
+
+export default function handler(req, ctx) {
+  const id = req.params.id ?? req.body?.id ?? req.query.id;
+  if (!id) return ctx.error("id is required", 400);
+  return ctx.json(ctx.collection("items").delete(id));
+}
+```
+
+**Raw SQL (`padi_functions/items_delete_sql.js`)**
+```js
+export const config = { methods: ["DELETE"], rule: "authenticated", timeoutMs: 10000 };
+
+export default function handler(req, ctx) {
+  const id = req.params.id ?? req.body?.id ?? req.query.id;
+  if (!id) return ctx.error("id is required", 400);
+
+  const res = ctx.db.execute("DELETE FROM items WHERE id = ?", [id]);
+  if (res.rowsAffected === 0) return ctx.error("Item not found", 404);
+  return ctx.json({ deleted: true, id });
+}
+```
+
+---
+
+## 📊 Example: Multi-Query Dashboard Analytics (`padi_functions/dashboard.js`)
+
+Combine multiple `ctx.db.queryOne` and `ctx.db.query` calls in a single endpoint to serve KPI cards, daily charts, top-selling items, and recent transactions:
+
+```js
+export const config = {
+  methods: ["GET"],
+  rule: "admin",
+  timeoutMs: 10000,
+};
+
+/**
+ * @param {import('./padibase').PadiRequest} req
+ * @param {import('./padibase').PadiContext} ctx
+ */
+export default function handler(req, ctx) {
+  const startDate = req.query.start_date || "2000-01-01";
+  const endDate = req.query.end_date || "2099-12-31";
+
+  const kpi = ctx.db.queryOne(
+    `SELECT
+       COUNT(*) AS total_transactions,
+       COALESCE(SUM(grand_total), 0) AS total_revenue,
+       COALESCE(AVG(grand_total), 0) AS avg_order_value
+     FROM sales
+     WHERE DATE(sale_data) BETWEEN ? AND ?`,
+    [startDate, endDate]
+  );
+
+  const inventory = ctx.db.queryOne(
+    "SELECT COUNT(*) AS total_items, SUM(CASE WHEN stock <= 10 THEN 1 ELSE 0 END) AS low_stock_items FROM items"
+  );
+
+  const daily_chart = ctx.db.query(
+    `SELECT DATE(sale_data) AS day, COUNT(*) AS orders, COALESCE(SUM(grand_total), 0) AS revenue
+     FROM sales
+     WHERE DATE(sale_data) BETWEEN ? AND ?
+     GROUP BY DATE(sale_data)
+     ORDER BY day DESC
+     LIMIT 30`,
+    [startDate, endDate]
+  );
+
+  const top_items = ctx.db.query(
+    `SELECT i.id, i.code, i.name, SUM(si.quantity) AS total_qty, COALESCE(SUM(si.sub_total), 0) AS total_sales
+     FROM sale_items si
+     INNER JOIN items i ON i.id = si.item_id
+     INNER JOIN sales s ON s.id = si.sale_id
+     WHERE DATE(s.sale_data) BETWEEN ? AND ?
+     GROUP BY i.id, i.code, i.name
+     ORDER BY total_qty DESC
+     LIMIT 5`,
+    [startDate, endDate]
+  );
+
+  const recent_sales = ctx.db.query(
+    `SELECT s.id, s.invoice_number, s.sale_data, s.grand_total, s.payment_method, s.status, c.name AS customer_name
+     FROM sales s
+     LEFT JOIN customer c ON c.id = s.customer_id
+     ORDER BY s.sale_data DESC, s.id DESC
+     LIMIT 10`
+  );
+
+  return ctx.json({
+    range: { startDate, endDate },
+    kpi: { ...kpi, ...inventory },
+    daily_chart,
+    top_items,
+    recent_sales,
+  });
 }
 ```
