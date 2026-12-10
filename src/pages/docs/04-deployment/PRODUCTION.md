@@ -75,8 +75,16 @@ When running multiple `padiBase` instances behind a Load Balancer with a shared 
 REALTIME_REDIS_URL=redis://127.0.0.1:6379
 REALTIME_REDIS_CHANNEL=padibase:realtime
 
-# 2. Shared Storage Directory (e.g. NFS / EFS / SMB mount across nodes)
-STORAGE_DIR=/mnt/nfs/padibase_storage
+# 2. Shared Storage Directory (NFS/EFS) or S3-Compatible Object Storage
+STORAGE_DRIVER=s3
+S3_ENDPOINT=https://s3.ap-southeast-1.amazonaws.com
+S3_BUCKET=my-padibase-bucket
+S3_REGION=ap-southeast-1
+S3_ACCESS_KEY=your-access-key
+S3_SECRET_KEY=your-secret-key
+S3_FORCE_PATH_STYLE=true
+# Or keep STORAGE_DRIVER=local with a shared NFS/EFS mount:
+# STORAGE_DIR=/mnt/nfs/padibase_storage
 
 # 3. Cron Scheduler Coordination (atomic DB lock per job/minute in `_cron_locks`)
 CRON_ENABLED=true
