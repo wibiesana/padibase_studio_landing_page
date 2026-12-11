@@ -102,3 +102,23 @@ SCHEMA_CACHE_TTL_SECS=30
 | `CRON_ENABLED` | `true` | Set `false` on worker nodes if you want only a dedicated node or external scheduler to execute cron jobs. |
 | `CRON_DISTRIBUTED_LOCK` | `true` | Uses an atomic `PRIMARY KEY` lock in `_cron_locks` so each due cron job runs on **only one node** per minute. |
 | `SCHEMA_CACHE_TTL_SECS` | `0` | Refreshes `_collections`, table metadata, relations, and `_params` RAM cache every *N* seconds (`0` = never expire for single-node setups). |
+
+---
+
+## 🛡️ CLI Commands: Production vs Development
+
+For security, PadiBase enforces environment guards on destructive or developer-only CLI commands:
+
+| Command | Allowed Environment | Behavior / Safety Guard |
+|---|---|---|
+| `padiBase serve` | **Dev & Prod** | Refuses to start in production if `JWT_SECRET` is weak (`< 32` chars). |
+| `padiBase version` | **Dev & Prod** | Read-only version check. |
+| `padiBase init` | **Initial Setup** | Allowed when `.env` does not exist; overwriting an existing `.env` is **blocked** when `APP_ENV=production`. |
+| `padiBase admin create` | **Dev & Prod** | Creates or updates a super admin account. |
+| `padiBase role list\|add\|remove` | **Dev & Prod** | Manages RBAC roles in `_params` (built-in `admin` role cannot be removed). |
+| `padiBase cron list\|add\|enable\|disable\|remove\|run` | **Dev & Prod** | Manages scheduled jobs; verify SQL/JS target before running `cron run` in production. |
+| `padiBase api-collection` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); prevents accidental API schema export on prod servers. |
+| `padiBase migrate` / `migrate make` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`). |
+| `padiBase seed` / `mock` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); `--fresh` clears existing rows before seeding. |
+
+> **Admin UI & `.agents/` in Production:** Set `ADMIN_UI_ENABLED=false` (or restrict `ADMIN_ALLOWED_IPS`) in `.env` if you do not want `/_padibase` exposed publicly, and ensure `.agents/` is not served via static web roots.
