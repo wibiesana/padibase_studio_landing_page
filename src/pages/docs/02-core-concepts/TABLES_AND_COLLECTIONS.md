@@ -209,6 +209,27 @@ In traditional APIs, fetching 50 posts requires 1 query for the posts plus 50 qu
   ```
 - Related user objects are merged into the `user` property of each JSON post record with sub-5ms response times.
 
+### CLI Resource & Relation Mode (`padiBase resource`)
+
+You can also inspect or switch a table's Resource & Embedded Relations mode (`disabled`, `all`, or `custom`) from the CLI:
+
+```bash
+# Inspect current resource & relation settings for a table
+padiBase resource get audit_logs
+
+# 1. Disabled (raw foreign key IDs only)
+padiBase resource set audit_logs --mode disabled
+
+# 2. All Relations (*) - loads { id, name/username/title } for all detected relations
+padiBase resource set audit_logs --mode all
+
+# 3. Custom Relations & projected fields
+padiBase resource set audit_logs --mode custom \
+  --fields "id,user_id,branch_id,action" \
+  --relations "user,branch" \
+  --relation-fields "user:id,name;branch:id,code,name"
+```
+
 ---
 
 ## 7. 🛡️ Endpoint Security: Access Rules & Granular RBAC

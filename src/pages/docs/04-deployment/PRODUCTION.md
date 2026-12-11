@@ -104,7 +104,7 @@ SCHEMA_CACHE_TTL_SECS=30
 | `STORAGE_DIR` | `<data_dir>/storage` | Overrides local storage path so all nodes read/write the same shared volume (and also deploy `./padi_functions/` consistently via Git/CI-CD or shared mount). |
 | `CRON_ENABLED` | `true` | Set `false` on worker nodes if you want only a dedicated node or external scheduler to execute cron jobs. |
 | `CRON_DISTRIBUTED_LOCK` | `true` | Uses an atomic `PRIMARY KEY` lock in `_cron_locks` so each due cron job runs on **only one node** per minute. |
-| `SCHEMA_CACHE_TTL_SECS` | `0` | Refreshes `_collections`, table metadata, relations, and `_params` RAM cache every *N* seconds (`0` = never expire for single-node setups). |
+| `SCHEMA_CACHE_TTL_SECS` | `0` | Refreshes `_table`, table metadata, relations, and `_params` RAM cache every *N* seconds (`0` = never expire for single-node setups). |
 
 ---
 
@@ -119,6 +119,7 @@ For security, PadiBase enforces environment guards on destructive or developer-o
 | `padiBase init` | **Initial Setup** | Allowed when `.env` does not exist; overwriting an existing `.env` is **blocked** when `APP_ENV=production`. |
 | `padiBase admin create` | **Dev & Prod** | Creates or updates a super admin account. |
 | `padiBase role list\|add\|remove` | **Dev & Prod** | Manages RBAC roles in `_params` (built-in `admin` role cannot be removed). |
+| `padiBase resource get\|set` | **Dev & Prod** | Configures exposed fields and embedded relation mode (`disabled`, `all`, or `custom`) for a table. |
 | `padiBase cron list\|add\|enable\|disable\|remove\|run` | **Dev & Prod** | Manages scheduled jobs; verify SQL/JS target before running `cron run` in production. |
 | `padiBase storage info\|list\|read` | **Dev & Prod** | Read-only inspection of storage buckets and files (supports local & S3). |
 | `padiBase api-collection` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); prevents accidental API schema export on prod servers. |
