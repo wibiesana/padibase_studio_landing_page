@@ -104,7 +104,7 @@ SCHEMA_CACHE_TTL_SECS=30
 | `STORAGE_DIR` | `<data_dir>/storage` | Overrides local storage path so all nodes read/write the same shared volume (and also deploy `./padi_functions/` consistently via Git/CI-CD or shared mount). |
 | `CRON_ENABLED` | `true` | Set `false` on worker nodes if you want only a dedicated node or external scheduler to execute cron jobs. |
 | `CRON_DISTRIBUTED_LOCK` | `true` | Uses an atomic `PRIMARY KEY` lock in `_cron_locks` so each due cron job runs on **only one node** per minute. |
-| `SCHEMA_CACHE_TTL_SECS` | `0` | Refreshes `_table`, table metadata, relations, and `_params` RAM cache every *N* seconds (`0` = never expire for single-node setups). |
+| `SCHEMA_CACHE_TTL_SECS` | `0` | Refreshes `_tables`, table metadata, relations, and `_params` RAM cache every *N* seconds (`0` = never expire for single-node setups). |
 
 ---
 
