@@ -133,7 +133,20 @@ PadiBase Studio supports 8 field types mapped natively to physical SQL types:
 | **JSON** | `JSON` / `JSONB` / `TEXT` | Structured JSON objects, arrays, or configurations (`settings`, `tags`, `metadata`). |
 | **RELATION** | `INTEGER` / `BIGINT` (Foreign Key) | Foreign Key referencing another collection (`user_id -> users.id`, `category_id -> categories.id`). |
 | **EMAIL** | `VARCHAR(255)` | RFC-validated email string (`contact_email`, `billing_email`). |
-| **SELECT** | `VARCHAR(100)` | Fixed dropdown enumeration options (`status: ['draft', 'published', 'archived']`). |
+| **SELECT** | `VARCHAR(100)` | Fixed dropdown enumeration options (`"type": "select"` or `"enum"`, `"options": { "values": ["draft", "published", "archived"] }`). |
+
+#### Select / Enum JSON Schema Format
+```json
+{
+  "name": "status",
+  "type": "select",
+  "required": true,
+  "options": {
+    "values": ["draft", "active", "archived"]
+  }
+}
+```
+> `padiBase seed` and `padiBase api-collection` read `options.values` automatically. For strict server-side validation on writes, validate the allowed values in a `padi_functions/` handler.
 
 ---
 
