@@ -22,7 +22,7 @@ The official **PadiBase JavaScript / TypeScript SDK** (`padibase`) provides a fa
 ### Package Installation
 ```bash
 # Using npm:
-npm install padibase
+npm i padibase
 
 # Using pnpm or yarn:
 pnpm add padibase
