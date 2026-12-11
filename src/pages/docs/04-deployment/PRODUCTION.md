@@ -71,7 +71,10 @@ Guidelines for running Padi Rust Framework in mission-critical production enviro
 When running multiple `padiBase` instances behind a Load Balancer with a shared **PostgreSQL / MySQL / MariaDB** database, configure the following `.env` variables:
 
 ```env
-# 1. Cross-node Realtime SSE via Redis Pub/Sub
+# 1. Cross-node Realtime SSE via Redis Pub/Sub & Redis Cache (`ctx.cache`)
+REDIS_URL=redis://127.0.0.1:6379
+REDIS_CACHE_PREFIX=padibase:cache:
+CACHE_SEARCH_TTL_SECS=0
 REALTIME_REDIS_URL=redis://127.0.0.1:6379
 REALTIME_REDIS_CHANNEL=padibase:realtime
 
