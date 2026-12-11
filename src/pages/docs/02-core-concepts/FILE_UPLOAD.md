@@ -154,3 +154,24 @@ http://127.0.0.1:8085/api/storage/avatars/f1a2b3_my_avatar.png
 # Force Download:
 http://127.0.0.1:8085/api/storage/avatars/f1a2b3_my_avatar.png?download=1
 ```
+
+---
+
+## 7. 🖥️ CLI Storage Explorer (`padiBase storage`)
+
+You can inspect storage buckets and read stored files directly from the terminal (works with both local storage and S3):
+
+```bash
+# Show active storage driver (local/S3), bucket count, file count, and total size
+padiBase storage info
+
+# List all buckets
+padiBase storage list
+
+# List all files inside a specific bucket or table
+padiBase storage list avatars
+
+# Read a text file from storage (limit to first 50 lines with -n)
+padiBase storage read avatars/notes.txt
+padiBase storage read posts/rec123/readme.md -n 50
+```

@@ -120,6 +120,7 @@ For security, PadiBase enforces environment guards on destructive or developer-o
 | `padiBase admin create` | **Dev & Prod** | Creates or updates a super admin account. |
 | `padiBase role list\|add\|remove` | **Dev & Prod** | Manages RBAC roles in `_params` (built-in `admin` role cannot be removed). |
 | `padiBase cron list\|add\|enable\|disable\|remove\|run` | **Dev & Prod** | Manages scheduled jobs; verify SQL/JS target before running `cron run` in production. |
+| `padiBase storage info\|list\|read` | **Dev & Prod** | Read-only inspection of storage buckets and files (supports local & S3). |
 | `padiBase api-collection` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); prevents accidental API schema export on prod servers. |
 | `padiBase migrate` / `migrate make` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`). |
 | `padiBase seed` / `mock` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); `--fresh` clears existing rows before seeding. |
