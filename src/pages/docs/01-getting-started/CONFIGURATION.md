@@ -58,6 +58,7 @@ PADI_PUBLIC_ENABLED=true
 PADI_PUBLIC_DIR=./padi_public
 ```
 
+- **First-Run Console Setup & Default Placeholder (`index.html`):** When running PadiBase for the first time without `.env` (`padiBase init` or `padiBase serve` in an interactive terminal), the console setup wizard asks whether to enable `PADI_PUBLIC_ENABLED` and lets you customize `PADI_PUBLIC_DIR`. Whenever `PADI_PUBLIC_ENABLED=true`, PadiBase automatically creates `PADI_PUBLIC_DIR` and generates a lightweight *"Under Development"* `index.html` if one does not already exist (existing `index.html` files are never overwritten), and logs the active public URL on startup.
 - **Root & SPA Fallback:** When `PADI_PUBLIC_ENABLED=true`, `/` serves `padi_public/index.html` and unknown non-API routes without a static file extension fall back to `index.html` for client-side routing. When `false`, `/` returns `404 Not Found` and does **not** redirect to `/_padibase/`.
 - **Admin UI Isolation:** `/_padibase/` remains dedicated to the Admin Studio UI and is only accessible when explicitly visited.
 - **API Performance & Caching:** Static assets (`GET`/`HEAD`) are streamed (`ReaderStream`) with proxy/CDN-compatible `ETag` / `304 Not Modified` and `Cache-Control` headers, and bypass the API rate-limiter and session middleware so public traffic does not burden `/api/*`.

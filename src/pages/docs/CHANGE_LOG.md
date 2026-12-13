@@ -51,6 +51,9 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 ### 🌐 Public SPA & Static Site Hosting (`padi_public`)
 - **Env-Controlled Public Hosting (`PADI_PUBLIC_ENABLED` & `PADI_PUBLIC_DIR`)**:
   - Added `PADI_PUBLIC_ENABLED` (default `false`) and `PADI_PUBLIC_DIR` (default `./padi_public`) in `.env` to host a built SPA or static website directly at `/`, and exposed both in `runtime_env` via `GET /api/settings`.
+- **First-Run Console Setup & Lightweight "Under Development" Page**:
+  - Added `PADI_PUBLIC_ENABLED` and `PADI_PUBLIC_DIR` prompts to the first-run interactive console setup wizard (`padiBase init` / initial `padiBase serve` without `.env`), and logged `public: on/off` plus the active public URL and directory on startup.
+  - When `PADI_PUBLIC_ENABLED=true`, PadiBase automatically initializes `PADI_PUBLIC_DIR` with a lightweight default *"Under Development"* `index.html` if `index.html` does not already exist (without overwriting existing files).
 - **High-Throughput Static & SPA Serving (`serve_padi_public`)**:
   - Serves static files via `ReaderStream` with `Content-Length`, `GET`/`HEAD`-only enforcement (bodyless `HEAD` responses), proxy/CDN-compatible `ETag` / `304 Not Modified` (including weak `W/` and multi-ETag matching), `text/html; charset=utf-8`, `Cache-Control` (`must-revalidate` for HTML, `immutable` for `assets/`, `_app/`, and `.woff`/`.woff2`), path traversal & dotfile protection, and SPA fallback to `index.html` for non-asset routes.
   - Serves `/favicon.ico` and `/favicon.svg` from `padi_public` when enabled and present, falling back to the Admin UI favicon.
