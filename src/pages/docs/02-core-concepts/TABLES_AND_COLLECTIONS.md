@@ -373,14 +373,14 @@ await padi.table('tags').deleteBatch([1, 2, 3]);
 
 PadiBase includes a CLI migration runner designed for local development and AI coding assistants:
 
-1. Generate a numbered migration file inside `./padi_migrations/` (or create one manually):
+1. Generate a numbered migration file inside `./migrations/` (or create one manually):
 ```bash
 padiBase migrate make create_posts
-# Creates ./padi_migrations/001_create_posts.json
-# Optional: --table <custom_table_name>  --path ./padi_migrations
+# Creates ./migrations/001_create_posts.json
+# Optional: --table <custom_table_name>  --path ./migrations
 ```
 
-Example generated `./padi_migrations/001_create_posts.json`:
+Example generated `./migrations/001_create_posts.json`:
 ```json
 {
   "name": "posts",
@@ -401,7 +401,7 @@ Example generated `./padi_migrations/001_create_posts.json`:
 ```bash
 padiBase migrate
 # Optional flags:
-#   --path ./padi_migrations   Custom migrations directory
+#   --path ./migrations   Custom migrations directory
 #   --force                    Re-apply already recorded migrations
 ```
 
