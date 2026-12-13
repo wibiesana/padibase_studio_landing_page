@@ -39,33 +39,44 @@ Guidelines for running Padi Rust Framework in mission-critical production enviro
    ```
 
 4. **Nginx Reverse Proxy**:
+   Edit your Nginx virtual host (e.g. `/etc/nginx/sites-available/padibase.conf` on Ubuntu/Debian or `/etc/nginx/conf.d/padibase.conf` on RHEL/CentOS):
    ```nginx
    server {
        listen 80;
        server_name api.yourdomain.com;
 
+       client_max_body_size 64M;
+
+       # For SSE Real-time streaming (must disable buffering):
+       location /api/realtime {
+           proxy_pass http://127.0.0.1:8085;
+           proxy_http_version 1.1;
+           proxy_set_header Connection '';
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+           proxy_buffering off;
+           proxy_cache off;
+           proxy_read_timeout 24h;
+       }
+
        location / {
-           proxy_pass http://127.0.0.1:8080;
+           proxy_pass http://127.0.0.1:8085;
            proxy_http_version 1.1;
            proxy_set_header Host $host;
            proxy_set_header X-Real-IP $remote_addr;
            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
            proxy_set_header X-Forwarded-Proto $scheme;
        }
-
-       # For SSE Real-time streaming:
-       location /realtime {
-           proxy_pass http://127.0.0.1:8080;
-           proxy_http_version 1.1;
-           proxy_set_header Connection '';
-           proxy_buffering off;
-           proxy_cache off;
-           proxy_read_timeout 24h;
-       }
    }
    ```
+   Validate and reload Nginx:
+   ```bash
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
 
-   > **Proxy IP Header Note:** Ensure nginx *appends* (`$proxy_add_x_forwarded_for`) rather than overwrites or forwards untrusted client values blindly. PadiBase reads `X-Forwarded-For` from the right according to `TRUST_PROXY_HOPS` (default `1` for a single nginx proxy; set `TRUST_PROXY_HOPS=2` and `TRUST_PROXY=true` when chaining e.g. Cloudflare → remote nginx).
+   > **Proxy IP Header Note:** Ensure nginx *appends* (`$proxy_add_x_forwarded_for`) rather than overwrites (`$remote_addr`) or forwards untrusted client values blindly. PadiBase reads `X-Forwarded-For` from the right according to `TRUST_PROXY_HOPS` (default `1` for a single nginx proxy; set `TRUST_PROXY_HOPS=2` and `TRUST_PROXY=true` when chaining e.g. Cloudflare → remote nginx). For `/api/realtime`, `proxy_buffering off;` is required so SSE events reach clients immediately instead of stalling in Nginx buffers.
 
 ---
 

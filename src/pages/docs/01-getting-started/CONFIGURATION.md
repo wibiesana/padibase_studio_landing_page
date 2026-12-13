@@ -46,6 +46,7 @@
 2. **Cryptographic Secrets:** Ensure `JWT_SECRET` is at least 32 characters long with high entropy.
 3. **CORS Whitelist:** Restrict `CORS_ALLOWED_ORIGINS` to your production frontend domain (e.g. `https://my-app.com`).
 4. **Decoupled Storage:** Storage files reside in `./padi_data/storage`. Ensure regular backups of `./padi_data`.
+5. **Reverse Proxy & CDN (`TRUST_PROXY`):** If PadiBase runs behind a reverse proxy (Nginx, Caddy, Traefik, Cloudflare Tunnel) or CDN (such as Cloudflare), set `TRUST_PROXY=true` in `.env` and adjust `TRUST_PROXY_HOPS` to match the proxy chain (e.g. `1` for a single proxy, `2` for Cloudflare → Nginx) so rate limiting and `ADMIN_ALLOWED_IPS` resolve the real client IP.
 
 ---
 
