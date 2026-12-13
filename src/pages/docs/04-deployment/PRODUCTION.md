@@ -127,3 +127,5 @@ For security, PadiBase enforces environment guards on destructive or developer-o
 | `padiBase seed` / `mock` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); `--fresh` clears existing rows before seeding. |
 
 > **Admin UI & `.agents/` in Production:** Set `ADMIN_UI_ENABLED=false` (or restrict `ADMIN_ALLOWED_IPS`) in `.env` if you do not want `/_padibase` exposed publicly, and ensure `.agents/` is not served via static web roots.
+
+> **Hosting a Public SPA (`padi_public`):** To serve your frontend build directly from PadiBase at `/`, place the compiled `dist/` output (with `index.html`) inside `./padi_public` (or a custom `PADI_PUBLIC_DIR`) and set `PADI_PUBLIC_ENABLED=true` in `.env`. `/` will never auto-redirect to `/_padibase/`—the Admin UI is only reachable when `/_padibase/` is explicitly requested.

@@ -25,6 +25,10 @@
 | `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated list of allowed CORS origins, or `*` for all |
 | `RESPONSE_FORMAT` | `full` | Standardized API response structure format (`full` / `compact`) |
 | `STORAGE_DIR` | `./padi_data/storage` | Local directory for decoupled file storage buckets |
+| `ADMIN_UI_ENABLED` | `true` | Enable or disable `/_padibase` and `/dashboard` Admin UI (`true` or `false`) |
+| `ADMIN_ALLOWED_IPS` | - | Comma-separated IP allowlist for Admin UI and admin APIs |
+| `PADI_PUBLIC_ENABLED` | `false` | Enable public SPA/static hosting at `/` from `PADI_PUBLIC_DIR` (`true` or `false`) |
+| `PADI_PUBLIC_DIR` | `./padi_public` | Directory containing built static/SPA assets (`index.html`, JS, CSS) |
 
 ---
 
@@ -34,3 +38,19 @@
 2. **Cryptographic Secrets:** Ensure `JWT_SECRET` is at least 32 characters long with high entropy.
 3. **CORS Whitelist:** Restrict `CORS_ALLOWED_ORIGINS` to your production frontend domain (e.g. `https://my-app.com`).
 4. **Decoupled Storage:** Storage files reside in `./padi_data/storage`. Ensure regular backups of `./padi_data`.
+
+---
+
+## 🌐 Public SPA & Static Hosting (`padi_public`)
+
+PadiBase can serve a built Single-Page Application (Vue, Quasar, React, Vite, etc.) or static website directly from `./padi_public` at the root path (`/`):
+
+```env
+PADI_PUBLIC_ENABLED=true
+PADI_PUBLIC_DIR=./padi_public
+```
+
+- **Root & SPA Fallback:** When `PADI_PUBLIC_ENABLED=true`, `/` serves `padi_public/index.html` and unknown non-API routes without a static file extension fall back to `index.html` for client-side routing. When `false`, `/` returns `404 Not Found` and does **not** redirect to `/_padibase/`.
+- **Admin UI Isolation:** `/_padibase/` remains dedicated to the Admin Studio UI and is only accessible when explicitly visited.
+- **API Performance & Caching:** Static assets are streamed (`ReaderStream`) with `ETag` / `304 Not Modified` and `Cache-Control` headers, and bypass the API rate-limiter and session middleware so public traffic does not burden `/api/*`.
+- **Reserved Prefixes:** `/api/*`, `/_padibase/*`, and `/dashboard/*` are reserved by PadiBase and will not be shadowed by `padi_public`.
