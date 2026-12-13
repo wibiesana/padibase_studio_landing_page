@@ -13,9 +13,10 @@ Guidelines for running Padi Rust Framework in mission-critical production enviro
    ```
 
 2. **Environment Variables**:
-   - Set `APP_ENV=production`.
-   - Set `APP_DEBUG=false`.
+   - Set `APP_ENV=production` and `APP_DEBUG=false`.
    - Set a strong, cryptographically secure string (min 32 chars) for `JWT_SECRET`.
+   - Restrict `CORS_ALLOWED_ORIGINS` to your production frontend domain(s), and enable rate limits (`RATE_LIMIT_PER_MINUTE`, `AUTH_RATE_LIMIT_PER_MINUTE=15`).
+   - If running with public user registration on local storage, set `STORAGE_MAX_TOTAL_MB` to bound disk usage.
    - Configure your production database URL via `DATABASE_URL`.
 
 3. **Process Manager (Systemd)**:
@@ -63,6 +64,8 @@ Guidelines for running Padi Rust Framework in mission-critical production enviro
        }
    }
    ```
+
+   > **Proxy IP Header Note:** Ensure nginx *appends* (`$proxy_add_x_forwarded_for`) rather than overwrites or forwards untrusted client values blindly. PadiBase reads `X-Forwarded-For` from the right according to `TRUST_PROXY_HOPS` (default `1` for a single nginx proxy; set `TRUST_PROXY_HOPS=2` and `TRUST_PROXY=true` when chaining e.g. Cloudflare → remote nginx).
 
 ---
 

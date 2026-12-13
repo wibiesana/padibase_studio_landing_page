@@ -112,13 +112,17 @@ PadiBase Storage provides multiple layers of security:
      ```
    - This prevents Stored Cross-Site Scripting (XSS) attacks when users upload malicious SVG files.
 
+3. **Upload Limits & Storage Quota**:
+   - Single-file uploads are bounded by `MAX_UPLOAD_MB` (default `50` MiB).
+   - For the local storage driver, you can optionally set `STORAGE_MAX_TOTAL_MB` (default `0` = unlimited) in `.env` so uploads return `507 Insufficient Storage` once total disk usage reaches the cap.
+
 ---
 
 ## 5. 🧹 Zero Orphaned Files Lifecycle (Garbage Collection)
 
 Unused "orphaned" files waste disk storage. PadiBase prevents this automatically:
-- **On Record Deletion**: When calling `DELETE /api/users/:id`, PadiBase identifies any file URLs stored in the record's text fields and removes the corresponding physical files from `./padi_data/storage/`.
-- **On File URL Updates**: When a record is updated with a new file URL via `PATCH /api/users/:id`, the old physical file is automatically pruned from disk.
+- **On Record Deletion**: When calling `DELETE /api/users/:id`, PadiBase removes any attached files and record upload directories from `./padi_data/storage/`.
+- **Safe Attachment Replacement**: When replacing or clearing a file on a record (via `/api/files/*` or multipart record `PATCH`/`PUT`), the previous physical file is deleted **only after** the database update succeeds, preventing data loss on failed writes.
 
 ---
 

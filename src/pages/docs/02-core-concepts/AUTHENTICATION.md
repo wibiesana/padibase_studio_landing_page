@@ -54,9 +54,12 @@ curl -X POST http://127.0.0.1:8085/api/admins/auth-with-password \
   -H "Content-Type: application/json" \
   -d '{
     "identity": "admin@padibase.dev",
-    "password": "secure_password_123"
+    "password": "secure_password_123",
+    "remember": true
   }'
 ```
+
+> In PadiBase Studio (`/_padibase/`), the **Remember me** checkbox controls whether the admin token is persisted in `localStorage` (default) or kept in `sessionStorage` for the current tab/window only (`remember: false` also issues a shorter **1-day** JWT instead of `ADMIN_JWT_EXPIRY_DAYS`).
 
 **Response (200 OK):**
 ```json
@@ -107,14 +110,25 @@ Every Auth Collection automatically provides the following endpoints:
 ```json
 {
   "identity": "budi@example.com",
-  "password": "SecurePassword123!"
+  "password": "SecurePassword123!",
+  "remember": true
 }
 ```
-The `identity` field accepts either an `email` or a `username`.
+The `identity` field accepts either an `email` or a `username` (exact `email` matches always take precedence over `username`).
+
+#### Session Lifetimes (`remember` & `.env`)
+| Context | Default Lifetime | Environment Variable |
+|---|---|---|
+| User login (`remember` omitted) | **14 days** | `JWT_EXPIRY_DAYS` |
+| User login (`remember: true`) | **30 days** | `JWT_REMEMBER_DAYS` |
+| User / Admin login (`remember: false`) | **1 day** | *(fixed short session)* |
+| Admin login (`remember` true or omitted) | **7 days** | `ADMIN_JWT_EXPIRY_DAYS` |
+| E-mail verification token | **7 days** | *(single-purpose; cannot be used as a Bearer login token)* |
+| Password reset token | **1 hour** | *(only returned in JSON on local loopback dev; e-mail only otherwise)* |
 
 ### 3. Refresh Active JWT Token
 `POST /api/collections/:authTable/auth-refresh`
-Include header `Authorization: Bearer <TOKEN>` to receive a fresh token.
+Include header `Authorization: Bearer <TOKEN>` to receive a fresh token. Refreshed tokens preserve the original session's duration (so a 1-day `remember: false` session is never silently extended to 14 or 30 days).
 
 ### 4. Request Password Reset
 `POST /api/collections/:authTable/request-password-reset`
@@ -162,7 +176,7 @@ Whenever a user:
 1. Changes their password (`change-password`), or
 2. Confirms a password reset (`confirm-password-reset`),
 
-PadiBase automatically **regenerates the user's `tokenKey`** in the database. As a result, all previously issued JWT tokens on other devices **become invalid immediately**, thwarting session hijacking attempts.
+PadiBase automatically **regenerates the user's `tokenKey`** in the database (and invalidates `SESSION_CACHE` immediately when revoking or deleting an account/admin). As a result, all previously issued JWT tokens on other devices **become invalid immediately**, thwarting session hijacking attempts.
 
 ---
 
@@ -181,8 +195,8 @@ import PadiBase from 'padibase';
 
 const padi = new PadiBase('http://127.0.0.1:8085');
 
-// 1. User login
-const authData = await padi.collection('users').authWithPassword('budi@example.com', 'SecurePassword123!');
+// 1. User login (pass { remember: false } for a 1-day session, or { remember: true } for JWT_REMEMBER_DAYS)
+const authData = await padi.collection('users').authWithPassword('budi@example.com', 'SecurePassword123!', { remember: true });
 console.log('Login successful! Token:', authData.token);
 console.log('User profile:', authData.record);
 

@@ -6,6 +6,48 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ## [0.1.1] - 2026-12-13
 
+### 🔒 Security Hardening
+
+#### Client IP Resolution & Admin Access Guard
+- **Spoof-Proof Client IP (`resolve_client_ip`)**: Rate limiter and `ADMIN_ALLOWED_IPS` now share a single resolver. `X-Forwarded-For` is read from the **right** (entries appended by your own proxies) instead of the left-most, client-controlled entry, so attackers can no longer bypass login rate limits or the admin IP allowlist by rotating the header. Forwarding headers are only honoured behind `TRUST_PROXY=true` or a loopback peer.
+- **`TRUST_PROXY_HOPS`** (default `1`): number of trusted proxies in front of PadiBase (e.g. `2` for Cloudflare → nginx).
+- **Fail-Closed Admin Allowlist**: when `ADMIN_ALLOWED_IPS` is set and the client IP cannot be determined, the request is rejected with `403` instead of being allowed through.
+- **Complete Admin Route Coverage**: `ADMIN_ALLOWED_IPS` now also guards `/api/sql/*` (`/api/sql/query`, `/api/sql/execute`) and the per-collection `…/api-collection` / `…/export-api-collection` export routes.
+
+#### Authentication & Account Safety
+- **No Secrets in API Responses**: password-reset and e-mail-verification tokens are echoed back in responses only for local development (`APP_ENV` ≠ production **and** `APP_HOST` bound to loopback). Public deployments deliver them by e-mail only, preventing account takeover on servers left in `development` mode.
+- **Verification Tokens Are Not Sessions**: JWTs with role `verification` (the e-mailed link) are rejected as Bearer / `?token=` credentials on every API route.
+- **Anti-Enumeration**: `forgot-password` and `request-verification` return the same generic message for unknown accounts in production.
+- **Login/Reset Identity Priority**: an exact e-mail match always wins over a `username` match, so nobody can lock out or hijack an address by registering it as their username.
+- **Reset Token Validation**: tokens must be alphanumeric (≤ 128 chars), keeping LIKE wildcards out of the lookup pattern.
+- **Immediate Admin Revocation**: deleting a superuser now immediately invalidates `SESSION_CACHE` so the deleted admin's token stops working right away instead of waiting for the 15s cache TTL.
+- **Remember Me & Configurable Session Lifetimes**:
+  - `POST /api/admins/auth-with-password` and `POST /api/{collection}/auth-with-password` (and `/login`) now accept optional `remember?: boolean`: `false` issues a short **1-day** session, `true` issues `JWT_REMEMBER_DAYS` (default **30 days** for users, `ADMIN_JWT_EXPIRY_DAYS` for admins), and omitted uses `JWT_EXPIRY_DAYS` (default **14 days**) / `ADMIN_JWT_EXPIRY_DAYS` (default **7 days**).
+  - Token refresh (`auth-refresh`) and `change-password` now preserve the original session's duration so a non-remembered 1-day session is never silently extended to 14/30 days.
+  - Added **Remember me** checkbox to the PadiBase Studio sign-in page (`/_padibase/`); unchecked sessions store tokens in `sessionStorage` only instead of `localStorage`.
+  - Added `remember?: boolean` option to `padi.admins.authWithPassword(...)` and `padi.table(...).authWithPassword(...)` in `padi_js_sdk`.
+
+#### Backups, Storage & Cron
+- **Backups Never Silently Truncate**: MySQL/MariaDB/PostgreSQL JSON dumps now abort with `500` (naming the failing table, temp file removed) when listing collections or fetching a chunk fails, instead of producing an incomplete "successful" backup.
+- **Safer File Replacement**: when an upload replaces or clears an existing attachment (via `/api/files/*` or multipart record `PATCH`/`PUT`), the old file is deleted only **after** the record update succeeds (local & S3), and local upload errors are no longer silently ignored.
+- **Optional Storage Quota (`STORAGE_MAX_TOTAL_MB`)**: default `0` (unlimited). When set, local uploads (bucket, `/api/files/*`, and multipart record create/update) are rejected with `507 Insufficient Storage` once the quota is reached.
+- **Cron Reliability**: corrupt `cron_jobs` JSON now raises an error instead of being treated as "no jobs" (which wiped all jobs on the next save); a job still running on the node is skipped instead of piling up every minute; multi-statement SQL jobs are split with quote-awareness (semicolons inside string literals no longer break statements).
+
+### ⚡ Performance & Stability
+- **Bounded `ctx.http` Responses**: server-side JS `fetch`/`ctx.http` responses are capped at **5 MiB** (checked via `Content-Length` and while streaming) so large downloads cannot exhaust host RAM.
+- **Bounded Redis Realtime Queue**: cross-node Realtime publishing uses a bounded channel (10 000 events); events are dropped instead of growing memory when Redis is slow or unreachable. Local SSE delivery is unaffected.
+
+### ⚙️ New / Updated Environment Variables
+| Variable | Default | Purpose |
+|---|---|---|
+| `TRUST_PROXY_HOPS` | `1` | Trusted reverse-proxy hops for `X-Forwarded-For` |
+| `STORAGE_MAX_TOTAL_MB` | `0` | Total local storage quota (0 = unlimited) |
+| `JWT_EXPIRY_DAYS` | `14` | Default user session lifetime (days) |
+| `JWT_REMEMBER_DAYS` | `30` | User session lifetime when `remember: true` (days) |
+| `ADMIN_JWT_EXPIRY_DAYS` | `7` | Superuser session lifetime when `remember` is true/omitted (days) |
+
+> **Upgrade notes**: behind nginx, make sure the proxy *appends* to `X-Forwarded-For` (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). Local development with `APP_HOST=0.0.0.0` no longer returns `reset_token` / verification `token` in responses — use `127.0.0.1` or read the e-mail.
+
 ### 🌐 Public SPA & Static Site Hosting (`padi_public`)
 - **Env-Controlled Public Hosting (`PADI_PUBLIC_ENABLED` & `PADI_PUBLIC_DIR`)**:
   - Added `PADI_PUBLIC_ENABLED` (default `false`) and `PADI_PUBLIC_DIR` (default `./padi_public`) in `.env` to host a built SPA or static website directly at `/`, and exposed both in `runtime_env` via `GET /api/settings`.

@@ -21,11 +21,18 @@
 | `DB_USERNAME` | `root` | Database username |
 | `DB_PASSWORD` | - | Database user password |
 | `JWT_SECRET` | - | Cryptographic secret for signing JWT tokens (minimum 32 characters) |
-| `JWT_ALGORITHM` | `HS256` | JWT signing algorithm |
-| `JWT_EXPIRATION` | `24` | Token expiration lifetime in hours |
+| `JWT_EXPIRY_DAYS` | `14` | Default user session JWT lifetime in days (`remember` omitted) |
+| `JWT_REMEMBER_DAYS` | `30` | User session JWT lifetime in days when `remember: true` |
+| `ADMIN_JWT_EXPIRY_DAYS` | `7` | Superuser session JWT lifetime in days (`remember: false` issues a 1-day token) |
 | `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated list of allowed CORS origins, or `*` for all |
-| `RESPONSE_FORMAT` | `full` | Standardized API response structure format (`full` / `compact`) |
+| `RATE_LIMIT_PER_MINUTE` | `0` | Global per-IP API rate limit per minute (`0` = disabled) |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | `60` | Per-IP rate limit for auth-sensitive endpoints (login, register, reset) |
+| `TRUST_PROXY` | `false` | Trust `X-Forwarded-For` / `X-Real-IP` from non-loopback reverse proxies (`true` or `false`) |
+| `TRUST_PROXY_HOPS` | `1` | Number of trusted reverse-proxy hops (reads `X-Forwarded-For` from the right) |
+| `RESPONSE_FORMAT` | `full` | Standardized API response structure format (`full` / `simple` / `raw`) |
 | `STORAGE_DIR` | `./padi_data/storage` | Local directory for decoupled file storage buckets |
+| `MAX_UPLOAD_MB` | `50` | Maximum size in MiB for a single uploaded file |
+| `STORAGE_MAX_TOTAL_MB` | `0` | Optional total local storage quota in MiB (`0` = unlimited) |
 | `ADMIN_UI_ENABLED` | `true` | Enable or disable `/_padibase` and `/dashboard` Admin UI (`true` or `false`) |
 | `ADMIN_ALLOWED_IPS` | - | Comma-separated IP allowlist for Admin UI and admin APIs |
 | `PADI_PUBLIC_ENABLED` | `false` | Enable public SPA/static hosting at `/` from `PADI_PUBLIC_DIR` (`true` or `false`) |
