@@ -162,7 +162,7 @@ const iconMap = {
   'CONFIGURATION.md': 'display_settings',
 
   // Core Concepts
-  'TABLES_AND_COLLECTIONS.md': 'table_chart',
+  'TABLES.md': 'table_chart',
   'AUTHENTICATION.md': 'vpn_key',
   'FILE_UPLOAD.md': 'upload_file',
   'QUERY_BUILDER.md': 'manage_search',

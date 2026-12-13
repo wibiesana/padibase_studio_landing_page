@@ -453,7 +453,7 @@ const unsubscribe = padi.table('posts').subscribe('*', (e) => {
 ---
 
 ## 🎯 Related Documentation
-- **[Tables & Collections Deep Dive](../02-core-concepts/TABLES_AND_COLLECTIONS.md)**
+- **[Tables & Collections Deep Dive](../02-core-concepts/TABLES.md)**
 - **[Decoupled File Storage Guide](../02-core-concepts/FILE_UPLOAD.md)**
 - **[JS Functions, Route Overrides & Postman Export](../03-advanced/API_COLLECTION_GUIDE.md)**
 - **[Frontend Integration Guide](../03-advanced/FRONTEND_INTEGRATION.md)**

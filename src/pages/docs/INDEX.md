@@ -39,7 +39,7 @@ Welcome to the official documentation for **PadiBase Studio** — a modern Backe
 
 ## 📚 Core Studio Systems
 
-- **[Tables & Collections Management](02-core-concepts/TABLES_AND_COLLECTIONS.md)**: Comprehensive guide on Base Tables vs Auth Tables, schema fields, decoupled storage URLs, auto foreign keys, batch operations, and access rules.
+- **[Tables & Collections Management](02-core-concepts/TABLES.md)**: Comprehensive guide on Base Tables vs Auth Tables, schema fields, decoupled storage URLs, auto foreign keys, batch operations, and access rules.
 - **[Visual SQL Query Builder](02-core-concepts/QUERY_BUILDER.md)**: Interactive SQL designer, `JSON_OBJECT` nested relations, aggregates, and atomic transactions.
 - **[Granular RBAC & Access Rules](02-core-concepts/RBAC.md)**: Independent `list_rule` vs `all_rule`, role expressions, and Server-Side Field Projections.
 - **[File Storage & Decoupled Media](02-core-concepts/FILE_UPLOAD.md)**: Buckets explorer, standalone multipart uploads, XSS sandboxing, and Zero Orphaned Files lifecycle.
