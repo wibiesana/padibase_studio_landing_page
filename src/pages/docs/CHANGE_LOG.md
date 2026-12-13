@@ -25,7 +25,7 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
   - `POST /api/admins/auth-with-password` and `POST /api/{collection}/auth-with-password` (and `/login`) now accept optional `remember?: boolean`: `false` issues a short **1-day** session, `true` issues `JWT_REMEMBER_DAYS` (default **30 days** for users, `ADMIN_JWT_EXPIRY_DAYS` for admins), and omitted uses `JWT_EXPIRY_DAYS` (default **14 days**) / `ADMIN_JWT_EXPIRY_DAYS` (default **7 days**).
   - Token refresh (`auth-refresh`) and `change-password` now preserve the original session's duration so a non-remembered 1-day session is never silently extended to 14/30 days.
   - Added **Remember me** checkbox to the PadiBase Studio sign-in page (`/_padibase/`); unchecked sessions store tokens in `sessionStorage` only instead of `localStorage`.
-  - Added `remember?: boolean` option to `padi.admins.authWithPassword(...)` and `padi.table(...).authWithPassword(...)` in `padi_js_sdk`.
+  - Added `remember?: boolean` option to `padi.auth.login(...)`, `padi.admins.authWithPassword(...)`, and `padi.table(...).authWithPassword(...)` in `padi_js_sdk` (`AuthService`, `AdminService`, `RecordService`).
 
 #### Backups, Storage & Cron
 - **Backups Never Silently Truncate**: MySQL/MariaDB/PostgreSQL JSON dumps now abort with `500` (naming the failing table, temp file removed) when listing collections or fetching a chunk fails, instead of producing an incomplete "successful" backup.
