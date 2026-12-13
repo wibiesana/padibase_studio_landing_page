@@ -10,12 +10,18 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 - **Env-Controlled Public Hosting (`PADI_PUBLIC_ENABLED` & `PADI_PUBLIC_DIR`)**:
   - Added `PADI_PUBLIC_ENABLED` (default `false`) and `PADI_PUBLIC_DIR` (default `./padi_public`) in `.env` to host a built SPA or static website directly at `/`, and exposed both in `runtime_env` via `GET /api/settings`.
 - **High-Throughput Static & SPA Serving (`serve_padi_public`)**:
-  - Serves static files via `ReaderStream` with `Content-Length`, `ETag` / `304 Not Modified`, `Cache-Control` (`must-revalidate` for HTML, `immutable` for `assets/`, `_app/`, and `.woff`/`.woff2`), path traversal & dotfile protection, and SPA fallback to `index.html` for non-asset routes.
+  - Serves static files via `ReaderStream` with `Content-Length`, `GET`/`HEAD`-only enforcement (bodyless `HEAD` responses), proxy/CDN-compatible `ETag` / `304 Not Modified` (including weak `W/` and multi-ETag matching), `text/html; charset=utf-8`, `Cache-Control` (`must-revalidate` for HTML, `immutable` for `assets/`, `_app/`, and `.woff`/`.woff2`), path traversal & dotfile protection, and SPA fallback to `index.html` for non-asset routes.
   - Serves `/favicon.ico` and `/favicon.svg` from `padi_public` when enabled and present, falling back to the Admin UI favicon.
 - **Explicit Admin Routing & API Isolation**:
   - Removed automatic `/` redirect to `/_padibase/`; when `PADI_PUBLIC_ENABLED=false` (or `index.html` is absent), `/` returns `404 Not Found` and `/_padibase/` is only accessible when explicitly visited.
   - Updated `is_admin_ui_route` so `ADMIN_UI_ENABLED=false` and `ADMIN_ALLOWED_IPS` only guard `/_padibase` and `/dashboard`, not `/`.
   - Bypassed API rate-limiter and session checks in `padi_response_middleware` for non-API/static routes so SPA asset traffic does not contend with `/api/*`.
+
+### 🛡️ Studio & API Improvements
+- **Superuser Password Management in Studio UI**:
+  - Added a dedicated **Change Password** button and modal dialog in **Settings → Admin Accounts** (`/_padibase/`) to update any superuser's password and rotate their `tokenKey`.
+- **Streamlined API Root (`GET /api/`)**:
+  - Simplified `/api/` to return concise service metadata (`name` from `APP_NAME`, `description`, `version`, `status`, `app_env`, `is_production`) without exposing internal endpoint maps or database driver details.
 
 ---
 

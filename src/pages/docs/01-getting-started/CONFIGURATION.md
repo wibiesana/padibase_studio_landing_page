@@ -8,6 +8,7 @@
 
 | Key | Default | Description |
 | :--- | :--- | :--- |
+| `APP_NAME` | `PadiBase Studio` | Application display name returned in `/api/` metadata and Studio UI |
 | `APP_ENV` | `development` | Application environment mode (`development`, `production`, `test`) |
 | `APP_DEBUG` | `true` | Enable detailed debug logs and error details (`true` or `false`) |
 | `APP_HOST` | `127.0.0.1` | Host address for the HTTP server |
@@ -52,7 +53,7 @@ PADI_PUBLIC_DIR=./padi_public
 
 - **Root & SPA Fallback:** When `PADI_PUBLIC_ENABLED=true`, `/` serves `padi_public/index.html` and unknown non-API routes without a static file extension fall back to `index.html` for client-side routing. When `false`, `/` returns `404 Not Found` and does **not** redirect to `/_padibase/`.
 - **Admin UI Isolation:** `/_padibase/` remains dedicated to the Admin Studio UI and is only accessible when explicitly visited.
-- **API Performance & Caching:** Static assets are streamed (`ReaderStream`) with `ETag` / `304 Not Modified` and `Cache-Control` headers, and bypass the API rate-limiter and session middleware so public traffic does not burden `/api/*`.
+- **API Performance & Caching:** Static assets (`GET`/`HEAD`) are streamed (`ReaderStream`) with proxy/CDN-compatible `ETag` / `304 Not Modified` and `Cache-Control` headers, and bypass the API rate-limiter and session middleware so public traffic does not burden `/api/*`.
 - **Reserved Prefixes:** `/api/*`, `/_padibase/*`, and `/dashboard/*` are reserved by PadiBase and will not be shadowed by `padi_public`.
 
 ### Framework Compatibility Notes
