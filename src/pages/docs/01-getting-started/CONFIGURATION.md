@@ -54,3 +54,9 @@ PADI_PUBLIC_DIR=./padi_public
 - **Admin UI Isolation:** `/_padibase/` remains dedicated to the Admin Studio UI and is only accessible when explicitly visited.
 - **API Performance & Caching:** Static assets are streamed (`ReaderStream`) with `ETag` / `304 Not Modified` and `Cache-Control` headers, and bypass the API rate-limiter and session middleware so public traffic does not burden `/api/*`.
 - **Reserved Prefixes:** `/api/*`, `/_padibase/*`, and `/dashboard/*` are reserved by PadiBase and will not be shadowed by `padi_public`.
+
+### Framework Compatibility Notes
+- **Static / SPA Export Only (No Node.js SSR):** `padi_public` serves static files only. Frameworks like **Next.js** (`output: 'export'`), **Nuxt** (`ssr: false` / `nuxi generate`), and **SvelteKit** (`adapter-static`) must be built in static/SPA export mode rather than Node.js SSR mode.
+- **Root Base Path (`/`):** Ensure your framework's `base` / `publicPath` build setting is set to `/` (the default in most frameworks), not a subpath.
+- **Avoid Backend Route Prefixes:** Client-side SPA routes must not start with `/api/*`, `/_padibase/*`, or `/dashboard/*`, as those paths are handled by PadiBase.
+- **Dots (`.`) in URLs:** Requests whose final path segment contains a dot other than `.html`/`.htm` (e.g. `.js`, `.css`, `.png`) are treated as static asset requests and return `404` if missing instead of falling back to `index.html`. Avoid using dots in client-side route parameters (e.g. `/profile/john.doe`).
