@@ -409,7 +409,7 @@ padiBase migrate
 > **Strictly Development-Only:** `padiBase migrate` checks `APP_ENV` and **refuses to execute** in production (`APP_ENV=production`). It only runs when `APP_ENV` is `development`, `dev`, or `local`.
 
 - **Default Access Rules (when omitted):** `listRule` & `viewRule` default to `"public"`, while `createRule`, `updateRule`, and `deleteRule` default to `'@request.auth.id != ""'` (authenticated users only).
-- **Auto-Syncs AI Context:** After applying migrations, PadiBase automatically updates `_migrations`, `_collections`, `padi_functions/AGENTS.md`, and `padi_functions/padibase.d.ts`.
+- **Auto-Syncs AI Context:** After applying migrations, PadiBase automatically updates `_migrations`, `_collections`, `.agents/skills/padibase/` (`SKILL.md`, `tables.md`, etc.), and `padi_functions/padibase.d.ts`.
 
 ---
 

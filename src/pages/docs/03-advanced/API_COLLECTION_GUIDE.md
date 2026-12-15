@@ -20,7 +20,7 @@ The **JS Functions** workspace (`/_padibase/endpoints`) in PadiBase Studio serve
 Opening **JS Functions** presents:
 - **Hot-Reloaded Function List**: All `.js` files in `padi_functions/` with `OVERRIDE` badges and HTTP method filters.
 - **Access Rule Status**: Visual Rule Builder & RBAC presets (`Public`, `Require Auth`, `Owner`, `Roles`).
-- **AI-Friendly Tooling**: 1-click **Sync .d.ts** (`padibase.d.ts` & `AGENTS.md`) and **Copy AI Prompt** for ChatGPT / Claude / IDE agents.
+- **AI-Friendly Tooling**: 1-click **Sync .d.ts** (`padibase.d.ts` & `.agents/skills/padibase/SKILL.md`) and **Copy AI Prompt** for ChatGPT / Claude / IDE agents.
 - **Quick Export**: 1-click download of the entire system API specification (including JS Functions) in Postman, Insomnia, or OpenAPI v3 format.
 
 ---

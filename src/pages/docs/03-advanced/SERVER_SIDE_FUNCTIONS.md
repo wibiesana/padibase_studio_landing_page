@@ -16,7 +16,7 @@ PadiBase Studio includes an **Embedded JavaScript Runtime** (`rquickjs` / QuickJ
 | Dynamic parent + N child items (`for` loop) | — | ✅ |
 | Multi-query dashboard in 1 JSON response | — | ✅ |
 | External HTTP calls + HMAC webhook verify | — | ✅ |
-| Edit as local files with AI & Git | — | ✅ (`padibase.d.ts` & `AGENTS.md`) |
+| Edit as local files with AI & Git | — | ✅ (`padibase.d.ts` & `.agents/skills/padibase/SKILL.md`) |
 
 #### Benchmark (`autocannon -c 100 -d 10`, release build)
 | Endpoint | Req/Sec (Avg) | Peak Req/Sec | p50 Latency | Avg Latency |
@@ -43,11 +43,11 @@ PadiBase Studio includes an **Embedded JavaScript Runtime** (`rquickjs` / QuickJ
 
 ---
 
-## 🤖 AI-Ready Context (`padibase.d.ts` & `AGENTS.md`)
+## 🤖 AI-Ready Context (`padibase.d.ts` & `.agents/skills/padibase/SKILL.md`)
 
-On startup and whenever a collection schema changes, `padiBase` automatically generates:
+On startup and whenever a collection schema changes in `development` mode, `padiBase` automatically generates:
 - `padi_functions/padibase.d.ts` — Full TypeScript definitions for `req`, `ctx.db`, `ctx.http`, `ctx.crypto`, `ctx.auth`, and **auto-generated interfaces for every table & column** in your active database.
-- `padi_functions/AGENTS.md` — Concise conventions and patterns for AI coding assistants.
+- `.agents/skills/padibase/SKILL.md` — Standard Agent Skill entry point (with reference docs `tables.md`, `api-list.md`, `auth-api.md`, `migrations.md`, `js-examples.md`, `js-sdk.md`, `roles.md`, `security-and-performance.md`, and `reverse-proxy.md`) auto-discovered by Antigravity and other Agent Skills-compatible AI coding assistants.
 
 Add JSDoc `@param` annotations to get full IDE autocomplete in plain `.js` files:
 

@@ -4,6 +4,30 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [0.1.2] - 2026-12-15
+
+### ⚡ Realtime SSE Performance & Lag Reduction
+- **Zero-Copy Broadcast & Pre-Serialization (`RealtimeEvent`)**: `RealtimeHub` now serializes each mutation payload **once** into a shared `Arc<str>` (`RealtimeEvent`) and distributes `Arc<RealtimeEvent>` across all local SSE subscribers without cloning `serde_json::Value` or re-serializing JSON per connection.
+- **No-Subscriber Short-Circuit**: `RealtimeHub::broadcast` returns immediately when no local SSE subscribers or Redis Pub/Sub are active, and uses `RedisRealtimeEnvelopeRef` to avoid cloning payloads when publishing to Redis.
+- **Configurable Broadcast Buffer (`REALTIME_CHANNEL_CAPACITY`)**: increased default broadcast channel capacity from `1024` to `4096` (configurable via `.env`, clamped to `256..=65536`) to prevent slow-consumer `lagged` drops under bursty writes.
+- **Redis Pub/Sub Pipelining & Faster Reconnect**: `redis_publisher_loop` batches up to 64 queued `PUBLISH` commands into a single write/flush pipeline, while `redis_subscriber_loop` uses bounded exponential reconnect backoff (`500ms` → `3000ms`) and skips allocation when there are no local subscribers.
+- **Server-Side Table Filtering & Fast-Path Auth on `GET /api/realtime`**:
+  - Added optional `?tables=orders,messages` / `?table=orders` query filters to drop unrelated table events before collection lookup or permission checks.
+  - Added admin fast-path (skips collection lookup and `check_permission`) and synchronous `db.get_cached_collection(...)` fast-path for non-admin subscribers.
+  - Added `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no` response headers to prevent proxy/CDN buffering.
+
+### 🛠️ Studio UI & AI Context
+- **Removed Realtime Monitor Page**: removed the **Realtime Monitor** sidebar item, `/realtime` and `/logs` routes, and `pages/realtime/IndexPage.vue` from PadiBase Studio (`/_padibase/`). Backend `/api/realtime` SSE and per-table realtime toggles remain intact.
+- **Standard Agent Skill Structure (`.agents/skills/padibase/SKILL.md`)**: `sync_ai_context` now generates PadiBase's auto-generated docs (`SKILL.md` with YAML frontmatter + `tables.md`, `api-list.md`, `auth-api.md`, `migrations.md`, `js-examples.md`, `js-sdk.md`, `roles.md`, `security-and-performance.md`, `reverse-proxy.md`) inside `.agents/skills/padibase/` and cleans up legacy flat `.agents/*.md` files so Antigravity and other Agent Skills-compatible tools auto-discover them.
+
+### ⚙️ New Environment Variables
+| Variable | Default | Purpose |
+|---|---|---|
+| `REALTIME_CHANNEL_CAPACITY` | `4096` | In-memory Realtime SSE broadcast buffer size (`256..=65536`) |
+| `REALTIME_MAX_CONNECTIONS` | `1000` | Maximum concurrent `/api/realtime` SSE connections |
+
+---
+
 ## [0.1.1] - 2026-12-13
 
 ### 🔒 Security Hardening
