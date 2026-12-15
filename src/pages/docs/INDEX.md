@@ -2,7 +2,7 @@
 
 > **Version {{APP_VERSION}}** | High-Performance Multi-Database BaaS in Rust (Axum 0.8 + Tokio + SQLx)
 
-Welcome to the official documentation for **PadiBase Studio** — a modern Backend-as-a-Service (BaaS) written from scratch in **Rust**, inspired by PocketBase and Supabase. Packed in a **single executable binary**, PadiBase Studio provides an embedded web dashboard (`/_padibase/`), Multi-Database support (**SQLite, MySQL, MariaDB, PostgreSQL**), a **Visual SQL Query Builder**, **2-Level Auto-Load Relations**, **Granular RBAC & Field Projections**, **Supabase-Style File Storage**, **Realtime SSE**, and an official **Zero-Dependency JS/TS SDK**.
+Welcome to the official documentation for **PadiBase Studio** — a modern Backend-as-a-Service (BaaS) written from scratch in **Rust**. Packed in a **single executable binary**, PadiBase Studio provides an embedded web dashboard (`/_padibase/`), Multi-Database support (**SQLite, MySQL, MariaDB, PostgreSQL**), a **Visual SQL Query Builder**, **2-Level Auto-Load Relations**, **Granular RBAC & Field Projections**, **Bucket File Storage**, **Realtime SSE**, and an official **Zero-Dependency JS/TS SDK**.
 
 ---
 
@@ -13,7 +13,7 @@ Welcome to the official documentation for **PadiBase Studio** — a modern Backe
 - **🛠️ Visual SQL Query Builder & Aggregate Engine**: Design complex `SELECT DISTINCT`, interactive `JOIN`s, **⚡ Auto-Detect Relations**, toggle **📦 Nested `JSON_OBJECT` vs 📄 Flat Columns**, aggregate functions (`COUNT`, `SUM`, `COALESCE`, `AVG`, `ROUND`, `MIN`, `MAX`, `GROUP_CONCAT`), `GROUP BY` / `HAVING`, and **Multi-Table Atomic Transactions** (`BEGIN ... COMMIT`).
 - **🔗 2-Level Auto-Load Relations (Zero N+1)**: Automatic Foreign Key detection (`_id` naming convention + physical `FOREIGN KEY` introspection) with single-batch `WHERE id IN (...)` eager loading, smart `ON DELETE CASCADE` (Required) vs `ON DELETE SET NULL` (Nullable), and per-endpoint relation overrides.
 - **🛡️ Granular API Access Rules, RBAC & Field Projections**: Independent **`list_rule`** (paginated `/api/:table`) vs **`all_rule`** (unpaginated `/api/:table/all`), role-based access (`@request.auth.role = 'admin'`), and **Server-Side Field Projections** that prevent unauthorized column leaks.
-- **📁 Supabase-Style Storage Explorer**: Buckets overview, Table & Grid Cards view, Lightbox image preview, 1-click Copy URL, directory traversal & XSS sandbox protection, and **Zero Orphaned Files** automatic disk cleanup.
+- **📁 Bucket Storage Explorer**: Buckets overview, Table & Grid Cards view, Lightbox image preview, 1-click Copy URL, directory traversal & XSS sandbox protection, and **Zero Orphaned Files** automatic disk cleanup.
 - **⚡ Server-Side JS Functions & Background Cron**: Embedded JavaScript runtime (`boa_engine`) with hot-reloaded `./padi_functions/*.js`, in-memory worker pool, AI-ready `padibase.d.ts`, Visual Rule Builder & Quick Query Builder, plus a Tokio Cron Scheduler supporting SQL, HTTP, and JS Functions.
 - **⚡ Realtime SSE & Official JS/TS SDK (`padibase`)**: Live Server-Sent Events (`/api/realtime`) for `create`, `update`, and `delete` mutations, paired with a zero-dependency JavaScript/TypeScript SDK for Vue 3, React, Next.js, and Svelte.
 

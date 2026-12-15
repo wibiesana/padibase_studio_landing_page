@@ -18,7 +18,7 @@ export default {
     badge: 'SINGLE BINARY RUST BaaS · EMBEDDED STUDIO DI /_padibase/ · MULTI-DB',
     title: 'PadiBase Studio',
     subtitle:
-      'Kesederhanaan PocketBase & Supabase dengan performa murni Rust. Kelola tabel SQLite, MySQL, MariaDB & PostgreSQL, Visual SQL Builder, Relasi 2-Tingkat, RBAC Granular, File Storage, dan Realtime SSE dalam satu binary mandiri.',
+      'Kesederhanaan Backend-as-a-Service modern dengan performa murni Rust. Kelola tabel SQLite, MySQL, MariaDB & PostgreSQL, Visual SQL Builder, Relasi 2-Tingkat, RBAC Granular, File Storage, dan Realtime SSE dalam satu binary mandiri.',
     getStarted: 'Panduan Dashboard',
     exploreStudio: 'Lihat Studio UI',
     documentation: 'Pusat Dokumentasi',
@@ -34,7 +34,7 @@ export default {
       tables: 'Tables & Data',
       sqlBuilder: 'Visual SQL Builder',
       accessRules: 'API & Access Rules',
-      storage: 'Supabase Storage',
+      storage: 'Bucket Storage',
       customApi: 'Custom API & Cron',
       realtime: 'Realtime Monitor',
     },
@@ -42,7 +42,7 @@ export default {
   // Philosophy & Key Advantages Section
   philosophy: {
     title1: 'Kemudahan',
-    titleSpeed: 'PocketBase',
+    titleSpeed: 'PadiBase',
     title2: 'Ditenagai Kecepatan',
     titleIndustrial: 'Native Rust',
     desc: 'PadiBase Studio menjembatani kemudahan BaaS satu-file dengan kekuatan backend multi-database kelas enterprise. Mulai instan dengan SQLite (WAL) bawaan atau hubungkan langsung ke PostgreSQL, MySQL, dan MariaDB lengkap dengan introspeksi skema & Foreign Key otomatis.',
@@ -131,7 +131,7 @@ export default {
         tag: 'Privasi Data',
       },
       storage: {
-        t: 'Storage Explorer Gaya Supabase',
+        t: 'Storage Explorer Berbasis Bucket',
         d: 'Manajemen bucket/koleksi, mode Tabel & Grid, preview Lightbox, 1-Click Copy URL, proteksi XSS sandbox, dan pembersihan otomatis (Zero Orphan Files).',
         tag: 'Media & Buckets',
       },
@@ -259,7 +259,7 @@ export default {
       storage: {
         stepBadge: 'LANGKAH 5 — FILE & MEDIA STORAGE',
         title: 'Mengelola Bucket, Upload File & Zero Orphan Cleanup',
-        desc: 'Kelola file gambar, dokumen, dan video dengan explorer visual bergaya Supabase lengkap dengan preview Lightbox dan pembersihan file otomatis.',
+        desc: 'Kelola file gambar, dokumen, dan video dengan explorer visual berbasis bucket lengkap dengan preview Lightbox dan pembersihan file otomatis.',
         instructions: [
           'Pilih menu "Storage" di sidebar Studio untuk melihat daftar bucket media (misal: `avatars`, `attachments`, `documents`).',
           'Upload file via drag-and-drop ke area Storage Explorer atau gunakan endpoint REST `POST /api/storage/:bucket` (multipart/form-data).',
@@ -323,7 +323,7 @@ export default {
         steps: [
           'Visual SQL Builder, JOIN & Nested JSON_OBJECT',
           'Access Rules (list vs all), RBAC & Proyeksi Kolom',
-          'Supabase-Style File Storage & Pembersihan Otomatis',
+          'Bucket File Storage & Pembersihan Otomatis',
           'Dynamic Custom API Endpoints & Cron Scheduler',
         ],
       },
@@ -343,7 +343,7 @@ export default {
   cta: {
     title1: 'Siap Menggunakan',
     title2: 'PadiBase Studio?',
-    desc: 'Rasakan kemudahan visual ala PocketBase & Supabase yang dipadukan dengan performa andal multi-database.',
+    desc: 'Rasakan kemudahan visual BaaS modern yang dipadukan dengan performa andal multi-database.',
     installBtn: 'Pelajari Panduan Dashboard',
   },
 }

@@ -18,7 +18,7 @@ export default {
     badge: 'SINGLE BINARY RUST BaaS · EMBEDDED STUDIO AT /_padibase/ · MULTI-DB',
     title: 'PadiBase Studio',
     subtitle:
-      'PocketBase & Supabase simplicity powered by native Rust. Manage SQLite, MySQL, MariaDB & PostgreSQL tables, Visual SQL Builder, 2-Level Relations, Granular RBAC, File Storage, and Realtime SSE from one embedded binary.',
+      'Modern Backend-as-a-Service simplicity powered by native Rust. Manage SQLite, MySQL, MariaDB & PostgreSQL tables, Visual SQL Builder, 2-Level Relations, Granular RBAC, File Storage, and Realtime SSE from one embedded binary.',
     getStarted: 'Dashboard Guide',
     exploreStudio: 'Explore Studio UI',
     documentation: 'Documentation Hub',
@@ -34,14 +34,14 @@ export default {
       tables: 'Tables & Data',
       sqlBuilder: 'Visual SQL Builder',
       accessRules: 'API & Access Rules',
-      storage: 'Supabase Storage',
+      storage: 'Bucket Storage',
       customApi: 'Custom API & Cron',
       realtime: 'Realtime Monitor',
     },
   },
   // Philosophy & Key Advantages Section
   philosophy: {
-    title1: 'PocketBase',
+    title1: 'BaaS',
     titleSpeed: 'Simplicity',
     title2: 'Powered by',
     titleIndustrial: 'Native Rust',
@@ -131,7 +131,7 @@ export default {
         tag: 'Data Privacy',
       },
       storage: {
-        t: 'Supabase-Style Storage Explorer',
+        t: 'Modern Bucket Storage Explorer',
         d: 'Buckets explorer, Table & Grid cards view, image lightbox, 1-click Copy URL, XSS sandbox protection, and Zero Orphaned Files auto-cleanup.',
         tag: 'Media & Buckets',
       },
@@ -259,7 +259,7 @@ export default {
       storage: {
         stepBadge: 'STEP 5 — FILES & MEDIA STORAGE',
         title: 'Manage Buckets, Upload Files & Zero Orphan Cleanup',
-        desc: 'Supabase-style media explorer with visual Lightbox previews, 1-click URL copying, and automated physical file garbage collection.',
+        desc: 'Visual media explorer with Lightbox previews, 1-click URL copying, and automated physical file garbage collection.',
         instructions: [
           'Open "Storage" in the Studio sidebar to view isolated media buckets (e.g., `avatars`, `attachments`, `documents`).',
           'Upload files via drag-and-drop in Storage Explorer or call the REST endpoint `POST /api/storage/:bucket` (multipart/form-data).',
@@ -323,7 +323,7 @@ export default {
         steps: [
           'Visual SQL Builder, JOINs & Nested JSON_OBJECT',
           'Granular Access Rules (list vs all) & Field Projections',
-          'Supabase-Style File Storage & Zero Orphaned Files',
+          'Bucket File Storage & Zero Orphaned Files',
           'Dynamic Custom API Endpoints & Cron Jobs',
         ],
       },
@@ -343,7 +343,7 @@ export default {
   cta: {
     title1: 'Ready to Build with',
     title2: 'PadiBase Studio?',
-    desc: 'Experience the simplicity of PocketBase & Supabase combined with the raw speed and multi-database power of Rust.',
+    desc: 'Experience modern visual BaaS simplicity combined with the raw speed and multi-database power of Rust.',
     installBtn: 'Explore Dashboard Guide',
   },
 }

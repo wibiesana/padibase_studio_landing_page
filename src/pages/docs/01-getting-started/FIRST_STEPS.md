@@ -34,7 +34,7 @@ You will learn how to launch the binary, perform initial admin login at the Stud
 
 ## 1. 🚀 Running the PadiBase Pre-built Binary
 
-PadiBase is distributed as a **self-contained standalone executable binary** (similar to PocketBase). **You do not need to install Rust, Cargo, Node.js, or any compiler.** Simply launch the pre-compiled executable:
+PadiBase is distributed as a **self-contained standalone executable binary**. **You do not need to install Rust, Cargo, Node.js, or any compiler.** Simply launch the pre-compiled executable:
 
 ### A. On Windows
 Run the executable directly from PowerShell or Command Prompt:
@@ -194,7 +194,7 @@ PadiBase provides 8 rich field types mapped natively to database types:
 
 > [!IMPORTANT]
 > **THERE IS NO `FILE` COLUMN TYPE IN PADIBASE TABLES.**
-> PadiBase adheres strictly to the modern **Decoupled File Storage** standard (similar to Supabase and AWS S3):
+> PadiBase adheres strictly to the modern **Decoupled File Storage** standard (similar to AWS S3):
 > 1. Media files are uploaded independently to the Storage API (`POST /api/storage/:bucket`).
 > 2. The Storage API returns a public or protected file URL (e.g., `/api/storage/avatars/budi_photo.png`).
 > 3. That file URL is stored in a standard **`TEXT`** column in your table (e.g., `avatar_url`, `cover_image`, `document_path`).

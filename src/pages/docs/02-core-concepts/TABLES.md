@@ -98,7 +98,7 @@ Use this for accounts that authenticate with credentials (e.g., `users`, `member
 
 #### For Newly Created Tables in PadiBase:
 - **Physical SQL Type**: `VARCHAR(255) PRIMARY KEY NOT NULL`
-- **Value Format**: A 15-character collision-resistant random string (generated from UUID v4, e.g., `a1b2c3d4e5f6g7h`), similar to PocketBase / modern BaaS architectures.
+- **Value Format**: A 15-character collision-resistant random string (generated from UUID v4, e.g., `a1b2c3d4e5f6g7h`), standard in modern BaaS architectures.
 
 #### For Existing MariaDB / MySQL / Postgres Tables (Synced):
 - If your database table already uses `INT AUTO_INCREMENT` or `BIGINT AUTO_INCREMENT` (such as `#5`, `#511` as seen in your table records), PadiBase's introspector automatically respects and preserves your existing auto-increment integer primary keys without forced data migrations.
@@ -154,7 +154,7 @@ PadiBase Studio supports 8 field types mapped natively to physical SQL types:
 
 > [!IMPORTANT]
 > **PADIBASE DOES NOT PROVIDE A `FILE` COLUMN TYPE IN TABLE SCHEMAS.**
-> Following modern cloud architecture standards (such as Supabase, Firebase Storage, and AWS S3), binary files are decoupled from database rows:
+> Following modern cloud architecture standards (such as AWS S3 and object storage), binary files are decoupled from database rows:
 
 ```text
 ┌─────────────────┐       1. Standalone Upload (multipart) ┌────────────────────────┐

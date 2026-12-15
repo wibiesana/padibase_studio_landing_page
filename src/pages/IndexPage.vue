@@ -478,12 +478,12 @@ ORDER BY safe_views DESC</code></pre>
               </div>
             </div>
 
-            <!-- TAB 4: SUPABASE-STYLE STORAGE EXPLORER -->
+            <!-- TAB 4: BUCKET STORAGE EXPLORER -->
             <div v-else-if="activeStudioTab === 'storage'" class="anim-fade">
               <div class="row items-center justify-between q-mb-md">
                 <div>
                   <div class="text-h6 text-weight-bolder text-white">
-                    Supabase-Style Storage Explorer &amp; Zero Orphaned Files
+                    Bucket Storage Explorer &amp; Zero Orphaned Files
                   </div>
                   <div class="text-caption text-grey-4 q-mt-xs">
                     Browse buckets, switch between Table &amp; Grid Cards, preview in Lightbox, and
@@ -1310,12 +1310,12 @@ useMeta({
     description: {
       name: 'description',
       content:
-        'PadiBase Studio is a modern Backend-as-a-Service (BaaS) in Rust inspired by PocketBase & Supabase. Supports SQLite, MySQL, MariaDB & PostgreSQL, Embedded Studio Dashboard (/_padibase/), Visual SQL Builder, 2-Level Auto-Load Relations, Granular RBAC, Supabase-style File Storage, Realtime SSE, and Official JS/TS SDK.',
+        'PadiBase Studio is a modern Backend-as-a-Service (BaaS) in Rust. Supports SQLite, MySQL, MariaDB & PostgreSQL, Embedded Studio Dashboard (/_padibase/), Visual SQL Builder, 2-Level Auto-Load Relations, Granular RBAC, Bucket File Storage, Realtime SSE, and Official JS/TS SDK.',
     },
     keywords: {
       name: 'keywords',
       content:
-        'padibase, padibase studio, rust baas, pocketbase rust, supabase alternative rust, multi database baas, visual sql builder, realtime sse, padibase js sdk',
+        'padibase, padibase studio, rust baas, multi database baas, visual sql builder, realtime sse, padibase js sdk',
     },
   },
 })
@@ -1333,7 +1333,7 @@ const techPills = [
   { label: 'MySQL & MariaDB', icon: 'dns', color: 'warning' },
   { label: 'Visual SQL Builder', icon: 'auto_fix_high', color: 'primary' },
   { label: '2-Level Relations (No N+1)', icon: 'account_tree', color: 'positive' },
-  { label: 'Supabase-Style Storage', icon: 'folder_special', color: 'warning' },
+  { label: 'Bucket Storage Explorer', icon: 'folder_special', color: 'warning' },
   { label: 'Realtime SSE', icon: 'sensors', color: 'info' },
   { label: 'Argon2id + JWT RBAC', icon: 'verified_user', color: 'primary' },
 ]

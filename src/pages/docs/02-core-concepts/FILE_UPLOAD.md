@@ -1,13 +1,13 @@
-# 📁 File Storage & Supabase-Style Storage Explorer
+# 📁 File Storage & Bucket Storage Explorer
 
-**PadiBase Studio** features an isolated, high-performance **Decoupled File Storage** engine paired with a visual **Supabase-Style Storage Explorer** at `/_padibase/storage`. The system includes active content sandboxing, directory traversal prevention, and **Zero Orphaned Files** automatic disk garbage collection.
+**PadiBase Studio** features an isolated, high-performance **Decoupled File Storage** engine paired with a visual **Bucket Storage Explorer** at `/_padibase/storage`. The system includes active content sandboxing, directory traversal prevention, and **Zero Orphaned Files** automatic disk garbage collection.
 
 ---
 
 ## 📋 Table of Contents
 
 1. [🏗️ Decoupled File Storage Architecture](#1-decoupled-file-storage-architecture)
-2. [📁 Supabase-Style Storage Explorer in Studio](#2-supabase-style-storage-explorer-in-studio)
+2. [📁 Bucket Storage Explorer in Studio](#2-bucket-storage-explorer-in-studio)
 3. [⚡ Upload Workflow & Storing URLs in Tables](#3-upload-workflow--storing-urls-in-tables)
 4. [🛡️ Security: XSS Sandbox & Path Traversal Guards](#4-security-xss-sandbox--path-traversal-guards)
 5. [🧹 Zero Orphaned Files Lifecycle (Garbage Collection)](#5-zero-orphaned-files-lifecycle-garbage-collection)
@@ -38,7 +38,7 @@ padi_data/storage/
 
 ---
 
-## 2. 📁 Supabase-Style Storage Explorer in Studio
+## 2. 📁 Bucket Storage Explorer in Studio
 
 Navigate to the **Storage** menu in the Studio sidebar (`/_padibase/storage`):
 
