@@ -4,7 +4,18 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
-## [0.1.2] - 2026-12-15
+## [0.1.2] - 2026-12-17
+
+### 📦 Storage Optimization & Bucket-First Architecture
+- **Server-Side Pagination & Bucket-Scoped Scan (`GET /api/storage`)**: Added `page`, `limit` (default `60`, max `500`), and `type` (`image`, `pdf`, `media`, `other`, `all`) query parameters. `list_storage` now scans only the selected bucket directory (or S3 `prefix`) and evaluates search/type filters before calling local `metadata()` syscalls, returning `filtered_total`, `page`, `limit`, and `total_pages`.
+- **Pure Bucket Storage (Removed Record-Bound File Routes)**: Removed legacy `/api/files/{collection}/{record_id}` and `/api/files/{collection}/{record_id}/{filename}` endpoints (`get_file`, `upload_file`, `delete_file`) as well as the `RECORD ID` column from the Storage UI; all uploads now target Storage Buckets (`/api/storage/{bucket}/{filename}`).
+- **Lazy Thumbnails & Auto-WebP Upload**: Added `loading="lazy" decoding="async"` on Storage table/grid thumbnails, a pagination bar, and optional client-side raster image (`PNG`/`JPG`/`BMP`) optimization to **WebP** (max `2048px`, `0.85` quality) prior to upload.
+
+### 🎨 Studio UI Redesign, Glass Sidebar & Mobile Responsiveness
+- **PadiBase Brand Theme & Favicon**: Updated `new_ui` color palette to **Midnight Navy + Padi Gold + Electric Cyan** matching the new PadiBase logo and favicon, including dark-mode `.button.is-*.is-light` variations and high-contrast code/editor text.
+- **Glassmorphism Hover Sidebar**: Replaced the top navigation bar with a collapsible `62px` → `244px` hover-to-open glass sidebar (`backdrop-filter: blur(24px) saturate(185%)`) and a slim glass topbar.
+- **Responsive Drawers, Modals & Smooth Scroll**: Added mobile-responsive horizontal tab strips for split-pane drawers (`ApiEndpointsDrawer`, Storage API Docs/Preview), fixed flex wrapping on page headers, fixed inherited text color in nested `.padi-inline-menu` popups, and added smooth scroll-to-top when switching tabs.
+- **Backup & Restore Docs**: Added SQLite vs MySQL/MariaDB/PostgreSQL backup & restore best practices to `PRODUCTION.md`, `MULTI_DATABASE.md`, and the Studio Quick Guide modal.
 
 ### ⚡ Realtime SSE Performance & Lag Reduction
 - **Zero-Copy Broadcast & Pre-Serialization (`RealtimeEvent`)**: `RealtimeHub` now serializes each mutation payload **once** into a shared `Arc<str>` (`RealtimeEvent`) and distributes `Arc<RealtimeEvent>` across all local SSE subscribers without cloning `serde_json::Value` or re-serializing JSON per connection.
