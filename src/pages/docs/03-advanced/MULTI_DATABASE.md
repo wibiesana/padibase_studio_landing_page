@@ -65,3 +65,10 @@ PadiBase balances modern distributed BaaS convenience with native legacy databas
 
 > [!NOTE]
 > If you strictly require integer `AUTO_INCREMENT` primary keys for specific tables, you can create the table directly in your SQL database (e.g. MariaDB with `id INT AUTO_INCREMENT PRIMARY KEY`) and click **"Sync from Database"** in PadiBase Studio—the engine will automatically adapt to it.
+
+---
+
+## 💾 Backups on MySQL, MariaDB & PostgreSQL
+
+- **Studio Backup (`Settings → Backups`)**: Generates a portable `.zip` containing a streamed logical JSON snapshot (`database.json`) + `storage/` files + `manifest.json`.
+- **Native DB Backup & Restore**: One-click **Restore** in Studio is only for SQLite (`data.db`). For MySQL/MariaDB/PostgreSQL, always run native dumps (`mysqldump` / `pg_dump`) alongside backing up `.env`, `padi_functions/`, and `storage/` (see [Production Deployment & Backup Guide](../04-deployment/PRODUCTION.md)).

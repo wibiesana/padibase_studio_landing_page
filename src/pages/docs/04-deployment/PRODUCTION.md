@@ -143,3 +143,37 @@ For security, PadiBase enforces environment guards on destructive or developer-o
 > **Admin UI & `.agents/` in Production:** Set `ADMIN_UI_ENABLED=false` (or restrict `ADMIN_ALLOWED_IPS`) in `.env` if you do not want `/_padibase` exposed publicly, and ensure `.agents/` is not served via static web roots.
 
 > **Hosting a Public SPA (`padi_public`):** To serve your frontend build directly from PadiBase at `/`, enable `PADI_PUBLIC_ENABLED=true` during first-run console setup or in `.env`, then place your compiled `dist/` output (with `index.html`) inside `./padi_public` (or a custom `PADI_PUBLIC_DIR`). When `PADI_PUBLIC_ENABLED=true` and `index.html` is not yet present, PadiBase automatically creates a lightweight *"Under Development"* `index.html` placeholder without overwriting existing files. `/` will never auto-redirect to `/_padibase/`—the Admin UI is only reachable when `/_padibase/` is explicitly requested.
+
+---
+
+## 💾 Backup & Restore Guide (SQLite vs MySQL / MariaDB / PostgreSQL)
+
+PadiBase Studio provides **Settings → Backups** (`POST /api/backups`) to create portable `.zip` backup archives containing your database snapshot, physical `storage/` files, and `manifest.json`.
+
+### How Backup Works by Database Engine
+
+| Engine | Studio Backup (`Create Backup Now`) | Studio One-Click Restore | Recommended Production Practice |
+|---|---|---|---|
+| **SQLite** | Atomic online snapshot (`PRAGMA wal_checkpoint` + `VACUUM INTO data.db`) + `storage/` | **Supported** (`.zip` or `.db`) | Schedule daily backups, download off-server, and restart server after restore. |
+| **PostgreSQL** | Streamed logical JSON snapshot (`database.json`) + `storage/` | **Not supported** from UI | Use `pg_dump -Fc` / `pg_restore` for full SQL restore (indexes, constraints, sequences). |
+| **MySQL / MariaDB** | Streamed logical JSON snapshot (`database.json`) + `storage/` | **Not supported** from UI | Use `mysqldump` / `mariadb-dump` for full SQL restore and point-in-time recovery. |
+
+### Native Backup Commands for Non-SQLite Databases
+
+```bash
+# PostgreSQL (compressed custom format)
+pg_dump -Fc -h 127.0.0.1 -U postgres -d padibase -f padibase_$(date +%F).dump
+# Restore:
+pg_restore -h 127.0.0.1 -U postgres -d padibase --clean --if-exists padibase_2026-12-17.dump
+
+# MySQL / MariaDB
+mysqldump -h 127.0.0.1 -u root -p --single-transaction --routines --triggers padibase > padibase_$(date +%F).sql
+# Restore:
+mysql -h 127.0.0.1 -u root -p padibase < padibase_2026-12-17.sql
+```
+
+### What You Should Always Do (Best Practices)
+1. **Follow the 3-2-1 Rule**: Keep 3 copies of your data on 2 different media, with at least 1 copy stored off-site (e.g. S3/R2 bucket or another server) — never leave backups only on the same disk as production.
+2. **Back Up `.env`, `padi_functions/`, & `storage/`**: Database dumps alone do not include your `JWT_SECRET`, custom JS functions, or uploaded media files (unless using Studio's `.zip` bundle or S3 bucket versioning).
+3. **Test Your Restores**: Periodically test restoring your backup in a staging environment to verify archive integrity.
+4. **Secure `.zip` & `.dump` Files**: Backup archives contain sensitive user data (`password_hash`, emails, tokens) — store them encrypted or in private buckets with restricted access.
