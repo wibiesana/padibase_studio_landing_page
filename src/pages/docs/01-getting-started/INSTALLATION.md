@@ -90,3 +90,22 @@ Generate ready-to-import API collections for Postman, Insomnia, Thunder Client, 
 ```bash
 ./padibase api-collection --force
 ```
+
+---
+
+## 🔄 Updating PadiBase (`padiBase update`)
+
+Check for newer releases on GitHub (`wibiesana/PadiBase`), back up the current binary, and install the latest version automatically:
+
+```bash
+# Check if a newer version is available without installing
+padiBase update --check
+
+# Download, back up current executable (.bak), extract, and replace with the latest version
+padiBase update
+
+# Force re-download and replace even if already on the latest version
+padiBase update --force
+```
+
+> **Automatic Backup:** Before replacing the binary, PadiBase saves a backup next to your executable (e.g., `padiBase.v0.1.1.bak.exe` on Windows or `padiBase.v0.1.1.bak` on Linux/macOS).

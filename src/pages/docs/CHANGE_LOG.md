@@ -27,7 +27,9 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
   - Added admin fast-path (skips collection lookup and `check_permission`) and synchronous `db.get_cached_collection(...)` fast-path for non-admin subscribers.
   - Added `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no` response headers to prevent proxy/CDN buffering.
 
-### 🛠️ Studio UI & AI Context
+### 🛠️ Studio UI, CLI Self-Updater & AI Context
+- **CLI Self-Updater (`padiBase update`)**: Added `padiBase update` (with `--check` and `--force` flags) to check GitHub Releases (`wibiesana/PadiBase`), download the matching OS/architecture release archive or binary, create an automatic backup of the current executable (e.g. `padiBase.v0.1.1.bak.exe`), and extract/replace the binary safely.
+- **Unified Visual Rule Builder & Single-Source RBAC Presets**: Extracted `VisualRuleBuilderModal.vue` and `accessRulePresets.js` as a single source of truth shared by both **Table Access Rules** (`ApiEndpointsDrawer`) and **API Functions** (`_functionEditor`), ensuring identical generated expressions (`public`, `@request.auth.id != ""`, `@request.auth.id != "" && created_by = @request.auth.id`, `@request.auth.role = "..."`), searchable Field & Value dropdowns, and responsive 3-column / 4-column CSS grids.
 - **Removed Realtime Monitor Page**: removed the **Realtime Monitor** sidebar item, `/realtime` and `/logs` routes, and `pages/realtime/IndexPage.vue` from PadiBase Studio (`/_padibase/`). Backend `/api/realtime` SSE and per-table realtime toggles remain intact.
 - **Standard Agent Skill Structure (`.agents/skills/padibase/SKILL.md`)**: `sync_ai_context` now generates PadiBase's auto-generated docs (`SKILL.md` with YAML frontmatter + `tables.md`, `api-list.md`, `auth-api.md`, `migrations.md`, `js-examples.md`, `js-sdk.md`, `roles.md`, `security-and-performance.md`, `reverse-proxy.md`) inside `.agents/skills/padibase/` and cleans up legacy flat `.agents/*.md` files so Antigravity and other Agent Skills-compatible tools auto-discover them.
 
