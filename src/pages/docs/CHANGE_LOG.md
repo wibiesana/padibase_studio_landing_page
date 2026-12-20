@@ -4,6 +4,42 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [0.1.4] - 2026-12-20
+
+### 🎨 Studio UI Redesign, Typography & Visual Polish
+
+- **Settings Redesign (`ui/src/pages/settings/IndexPage.vue`, `_cron.vue`)**: Redesigned all Settings tabs with a section hero header, unified `.settings-card` / `.env-grid` / `.env-tile` / `.cron-stats-grid` cards, pill role chips, dashed empty states, and fixed flex/footer alignment typos.
+- **Unified Global Form & Font Scale (`ui/src/css/app.css`)**: Standardized `.input.is-small` / `select.input.is-small` (`34px` height, `12px` font), `.button.is-small` (`32px` min-height, `12px` font), and field labels (`11px`) across all Studio pages.
+- **Glass Sidebar Tuning (`ui/src/layouts/MainLayout.vue`)**: Adjusted sidebar background opacity (`0.86`/`0.90` default, `0.82`/`0.88` on desktop hover) with `backdrop-filter: blur(18px) saturate(145%)` for a balanced frosted-glass look.
+- **Visual Query Builder Fixes (`ui/src/pages/queryBuilder/IndexPage.vue`)**: Added `display: flex; flex-direction: column; gap: 10px;` to `.qb-card`, aligned `+ Custom Expr` with `tag` sizing, added `mb-2` spacing on `GROUP BY`/`ORDER BY` sections, and added mobile responsive rules.
+
+### 📱 Full Mobile Responsiveness & Unified Tables
+
+- **Unified Responsive Tables (`<b-table mobile-cards>`)**: Converted **Storage**, **Admin Accounts**, **Backups & Restore**, and **Cron Tasks** tables to `<b-table mobile-cards class="padi-buefy-table">` matching **Tables**, added dark-mode mobile card styling in `app.css`, moved **Storage** `ACTIONS` to the first/top position for consistency, and fixed the `fa-play` icon class typo in `_cron.vue`.
+- **Drawer Tab Scroll Controls**: Added mobile-only left/right (`‹`/`›`) scroll arrow buttons and mouse-wheel horizontal scrolling to split-sidebar drawer tabs (`ApiEndpointsDrawer`, Storage `_apiDocs`, Storage `_apiPreview`).
+- **Standardized Mobile Sub-Sidebar Toggle Bars**: Upgraded mobile toggle bars across **Tables** (`Tables (N) ›`), **API Functions** (`List API (N) ›`), **Storage** (`Buckets (N) ›`), and **Settings** (`Settings (N) ›`) with quick `+` create actions and a shared `.padi-sub-close-btn` (`×`) drawer close button.
+
+### 🔍 Consistent Search & Debounced Filtering
+
+- **Unified Search Inputs (`app.css`)**: Standardized `.padi-search-wrap` (`34px` height, `8px` radius, clear `×` buttons) across Tables, Storage, and Settings.
+- **Smart Debounced Auto-Filter (`Tables` & `Storage`)**: Applied `600ms` debounce with instant **Enter** (canceling pending timers and preventing duplicate fetches) on both **Tables** and **Storage**, and streamlined the **Tables** filter bar (magnifying-glass icon, removed `filter:` text, placeholder, and Search button).
+
+### 🔒 Backend Security Hardening (`padiBase/src`)
+
+- **RLS, Filter & Sort Hardening (`core/auth.rs`, `core/record.rs`)**: Added `has_balanced_parens` (max depth 16) before merging `client_filter` with RLS expressions, tracked parenthesis depth in `tokenize_filter`, removed the `admin`/`superadmin` short-circuit in `check_role_rule`, required the `tk` session claim in `check_claims_session`, blocked hidden sensitive columns from `sort`, and emitted canonical column names from `meta.columns`.
+- **Path Traversal & Mass-Assignment Protection (`core/record.rs`, `api/records.rs`, `api/transactions.rs`, `api/auth_records.rs`)**: Validated custom record `id` values with `is_safe_segment` (including `create_record_tx` and multipart file uploads in `records::create`), added case-insensitive key stripping (`remove_key_ci` / `retain`) for protected fields, expanded `PRIVILEGED_AUTH_FIELDS` (`email_verified_at`, `password_hash`, `token_key`, `reset_token`), enforced `check_session` on `delete`, `import_records`, `delete_batch`, and `create_batch`, and hardened `first` to use `view_rule` with post-fetch permission checks.
+- **Relation, Cache Key & Auth Flow Fixes (`api/records.rs`, `api/transactions.rs`, `api/auth_records.rs`)**: Deduplicated and capped `?with=` (max 16), intersected `?with=` with `admin_resource_relations`, scoped `build_search_cache_key` by `all`, `is_admin()`, and `collection_id`, invalidated table search caches on transaction commit, aligned email verification JWTs to store `col.id`, removed the inverted-timing `burn_dummy_verify` on forgot-password/request-verification, and fixed the verification message copy.
+- **Storage Bucket, JS Functions & Middleware Safety (`api/files.rs`, `core/functions.rs`, `api/router.rs`, `core/response.rs`, `ui/mod.rs`)**: Normalized bucket names to lowercase with case-insensitive `storage_rules` lookup, added canonical path containment checks on bucket/file deletion, forced active MIME types to `application/octet-stream` on S3 uploads, replaced naive JS `config` parsing with string/comment-aware `extract_braced_object`, expanded protected override route prefixes, blocked sensitive env keys in `__padi_env` (unless `FUNCTIONS_ALLOW_SENSITIVE_ENV=true`), moved `admin_access_guard` outside `padi_response_middleware`, trusted `X-Forwarded-For` only when `TRUST_PROXY=true` (with zero-alloc `rsplit`), restricted disk `src/ui/static` lookups to development mode, and set `immutable` caching on hashed `assets/*` files.
+- **Email, Realtime SSE & Self-Updater Hardening (`core/email.rs`, `api/realtime.rs`, `cli/updater.rs`)**: Applied `escape_html` in verification, password-changed, and admin-created email templates, validated `http://`/`https://` schemes for `app_url` links, re-validated JWT expiry and `check_claims_session` per SSE event with `list` field projection for non-admins, enforced `.https_only(true)` + GitHub host checks + 256 MiB caps + UUID temp names in the CLI self-updater.
+
+### ⚡ Performance & Resource Efficiency (`padiBase/src`)
+
+- **Bounded Caches, Backups & Anti-OOM (`core/cache.rs`, `api/backups.rs`, `core/functions.rs`, `api/router.rs`)**: Capped in-memory cache (`10,000` entries, `1 MiB`/value) with oldest-25% eviction and `shrink_to`, added 5s Redis connect/command timeouts and glob escaping in `del_prefix`, switched `.json` backup upload validation from DOM `serde_json::Value` to streaming `serde::de::IgnoredAny`, skipped symlinks in backup zipping, hid temp files in `list_backups`, added `private, no-store` + `nosniff` on backup downloads, added `+ 2 MiB` multipart framing headroom on `/api/backups/upload`, capped JS function `logs` (`200` entries / `64 KiB`) and response size (`10 MiB`), and added `HANDLER_GENERATION` eviction with `rt.run_gc()`.
+- **Pooled S3, Streaming, Email Limit & Graceful Shutdown (`core/storage_s3.rs`, `api/files.rs`, `core/email.rs`, `api/records.rs`, `cli/commands.rs`)**: Cached `S3Client` in `from_env()`, streamed S3 downloads via `get_object_stream` (using `futures::stream::unfold` over `resp.chunk()`), moved `EMAIL_SEMAPHORE` acquisition into `send_email_with_config`, made `export_records` compact/projected without auto-loaded relations (plus `no-store`/`nosniff`), and added Unix `SIGTERM` handling with SQLite `PRAGMA wal_checkpoint(TRUNCATE);` on shutdown.
+- **Runtime & Database Throughput (`core/auth.rs`, `core/response.rs`, `core/env.rs`, `core/functions.rs`, `core/db.rs`, `api/records.rs`)**: Added async Argon2 helpers (`hash_password_async` / `verify_password_async`) using `tokio::sync::Semaphore` + `spawn_blocking`, deduplicated `require_admin` session verification via `check_claims_session`, skipped response buffering when `RESPONSE_FORMAT=raw`, ensured `Env::ensure_loaded()` in `schema_cache_ttl_ms`, replaced round-robin JS worker queues with a bounded shared MPMC `SharedJobQueue` (max 256) that skips closed replies, switched SQLite transactions to `BEGIN IMMEDIATE`, added `acquire_timeout(10s)` / `idle_timeout(120s)` across DB pools (default `SQLITE_CACHE_SIZE_KB = 8_000`), added type-dispatched decoding in `mysql_row_to_json` / `pg_row_to_json`, avoided redundant `to_value` in `records::list` when search cache is off, and wrapped `create_batch` in a single DB transaction (`create_record_tx`).
+
+---
+
 ## [0.1.3] - 2026-12-19
 
 ### 🔗 Physical Foreign Key Introspection on Sync
