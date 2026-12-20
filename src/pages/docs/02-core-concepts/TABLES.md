@@ -100,8 +100,14 @@ Use this for accounts that authenticate with credentials (e.g., `users`, `member
 - **Physical SQL Type**: `VARCHAR(255) PRIMARY KEY NOT NULL`
 - **Value Format**: A 15-character collision-resistant random string (generated from UUID v4, e.g., `a1b2c3d4e5f6g7h`), standard in modern BaaS architectures.
 
-#### For Existing MariaDB / MySQL / Postgres Tables (Synced):
-- If your database table already uses `INT AUTO_INCREMENT` or `BIGINT AUTO_INCREMENT` (such as `#5`, `#511` as seen in your table records), PadiBase's introspector automatically respects and preserves your existing auto-increment integer primary keys without forced data migrations.
+#### For Existing SQLite / MariaDB / MySQL / PostgreSQL Tables (Synced):
+- If your database table already exists (created outside PadiBase) and uses `INT AUTO_INCREMENT`, `BIGINT AUTO_INCREMENT`, SQLite `INTEGER PRIMARY KEY AUTOINCREMENT`, or PostgreSQL `SERIAL` / `IDENTITY`, PadiBase **does not** force it to change to string IDs.
+- PadiBase introspects the physical table schema and operates on it as-is:
+  - **Auto-Sync & Manual Sync**: On startup, PadiBase scans existing physical tables and registers them in `_tables` (including columns and foreign keys). If you create or alter tables via SQL while the server is running, call `GET`/`POST /api/tables/sync` or click **"Sync DB Schema"** in Studio.
+  - **Primary Key & Auto-Increment Detection**: PadiBase detects the primary key column, whether it is an integer type (`pk_is_int`), and whether it is auto-increment (`pk_is_auto_increment`). During `INSERT`, if the table is auto-increment, PadiBase does not generate a string ID and skips the PK column when omitted, `null`, empty string, or `0` so the database assigns the ID. During `SELECT` / `UPDATE` / `DELETE`, ID parameters are automatically parsed as integers when needed.
+  - **Matching Relation (Foreign Key) Types**: When you add a `RELATION` field in a new PadiBase table pointing to an existing table with an `INT` / `BIGINT` / `INTEGER` / `UUID` primary key, PadiBase automatically matches the foreign key column's SQL type to the target table's PK type.
+  - **Timestamps & Auth Auto-Detection**: Columns named `created_at` / `updated_at` (integer timestamp or `DATETIME` / `TIMESTAMP`) or `created` / `updated` are automatically populated according to their column type. Tables with both `email` and `password` columns (or named `users`) are automatically recognized as `auth` collections.
+  - **Naming Rule**: Avoid table names starting with an underscore (`_`), as they are reserved for PadiBase system tables.
 
 ---
 
