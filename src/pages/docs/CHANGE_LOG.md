@@ -4,6 +4,24 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [0.1.5] - 2026-12-23
+
+### 🖼️ Studio Storage Upload: Lightweight Image Cropper & Bucket Validation
+
+- **Zero-Dependency Image Cropper (`ui/src/pages/storage/_imageCropper.vue`, `_upload.vue`)**: Added an optional inline HTML5 Canvas image cropper inside the **Upload to Storage** drawer for raster images (`PNG`, `JPG`, `WebP`, `BMP`).
+- **Crop Controls & Preview**: Includes aspect ratio presets (`Free`, `1:1`, `4:3`, `16:9`, `3:4`), live output dimension readout (`px`), thumbnail preview with dimensions, `Reset`, and 1-click `Original` revert after cropping while keeping the existing optional **WebP** optimizer (`max 2048px`, quality `0.85`) intact.
+- **Cross-Device & Touch Responsiveness**: Uses Pointer Events with `pointerId` isolation for multi-touch safety, enlarged invisible hit targets (`::after`) and larger corner handles on touch/mobile (`pointer: coarse` / `≤ 640px`), unclipped handles at image edges, responsive viewport-clamped height (`min(360px, 46vh)` / `min(300px, 40vh)`), `ResizeObserver` rescaling, and ellipsis truncation for long filenames in narrow drawers.
+- **Explicit Bucket Validation & Mutual Exclusion (`ui/src/pages/storage/_upload.vue`)**: Left **Select Bucket** empty when opening the Upload drawer from **All Buckets** (`__all__`), added inline `required` validation on submit, and made **Select Bucket** and **Or New Bucket Name** mutually exclusive (filling one clears the other).
+
+### 🛡️ Studio Confirm Dialogs, Safety & Edit UX
+
+- **Fixed-Width Confirm Dialogs & Text Wrapping (`ui/src/css/app.css`, `ui/src/utils/buefyUi.ts`, `ui/src/components/ConfirmDialog.vue`, `ui/src/pages/storage/_deleteBucket.vue`)**: Locked all Buefy confirm/prompt dialogs (`.dialog.modal .modal-card`) and `ConfirmDialog` to `width: min(460px, 95vw)` so dialogs no longer expand with text length, applied `overflow-wrap: anywhere` / `word-break: break-word` to titles and messages, and replaced non-wrapping `.tag.is-danger.is-light` alert notes with wrapping `.padi-dialog-warning-note` / `<b-message type="is-danger">` boxes.
+- **Consistent Type-`delete` Safety Modals (`ui/src/pages/endpoints/_functionEditor.vue`, `ui/src/pages/table/_deleteTable.vue`, `ui/src/pages/table/IndexPage.vue`, `ui/src/pages/table/_structure.vue`)**: Standardized **Delete Server-Side Function** and **Drop Table** to match **Delete Bucket** (fixed `modal-w-460` card, danger alert message, and disabled confirm button until `delete` is typed). Extracted shared `_deleteTable.vue` used by both the **Tables** sidebar delete icon and the **Structure** drawer **Drop Table** button.
+- **Skip No-Op Record Saves (`ui/src/pages/table/_record.vue`)**: In edit mode, clicking **Save Changes** when no editable field has changed now closes the drawer immediately without sending an `updateRecord` API request.
+- **AI Context Doc Templates (`src/core/functions.rs`)**: Removed legacy record-bound `/api/files/{table}/{record_id}` documentation and updated JS SDK examples for `padi.storage` (`upload`, `getUrl`, `delete`) and `padi.fn` / `padi.custom`.
+
+---
+
 ## [0.1.4] - 2026-12-20
 
 ### 🎨 Studio UI Redesign, Typography & Visual Polish

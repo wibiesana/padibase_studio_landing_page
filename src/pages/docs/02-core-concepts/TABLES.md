@@ -292,8 +292,9 @@ In the **Projected Fields** tab:
 1. **Spreadsheet Table View**: Clean tabular presentation with data type tags (PK, FK, TEXT, NUMBER, JSON).
 2. **Realtime Search & Sorting**: Instant search bar and clickable column headers for Ascending/Descending ordering.
 3. **Ergonomic Safety**: Clicking rows will not accidentally trigger edits; the slide-over drawer only opens when clicking **"Edit"**.
-4. **Form Drawer & JSON Mode**: Input data visually or paste raw JSON.
+4. **Form Drawer & JSON Mode**: Input data visually or paste raw JSON. In edit mode, clicking **Save Changes** with no modified fields closes the drawer immediately without issuing a redundant update request.
 5. **Direct Storage Upload**: Instant file upload button next to any media text field.
+6. **Safe Table Deletion**: Drop a table from the **Tables** sidebar trash icon or from the **Structure** drawer using a unified confirmation modal that requires typing `delete` before enabling the **Drop Table** button.
 
 ---
 

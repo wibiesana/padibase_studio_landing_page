@@ -62,6 +62,18 @@ When adding or editing records in the **Tables** menu:
 4. PadiBase Studio automatically uploads the file, retrieves the URL, and **populates the text field automatically**.
 5. An inline image preview appears instantly.
 
+### Built-in Image Cropper & WebP Optimizer (Studio UI):
+When uploading raster images (`PNG`, `JPG`, `WebP`, `BMP`) through the **Upload to Storage** drawer:
+- **Lightweight Optional Cropper**: Click **Crop** on the selected image preview to open an inline, zero-dependency HTML5 Canvas cropper directly inside the drawer.
+  - Supports **Free**, **1:1**, **4:3**, **16:9**, and **3:4** aspect ratio presets with a live output pixel readout.
+  - Drag the crop box or corner handles to adjust, click **Reset** to restore the full frame, or click **Original** after applying to revert to the uncropped file.
+  - Designed for desktop, tablet, and mobile: uses Pointer Events with touch-friendly enlarged handle hit targets, multi-touch safety, responsive image height clamping, and automatic rescaling on viewport/orientation changes.
+- **Optional WebP Compression**: Enabled by default via the checkbox (*Optimize raster images to WebP before upload*), converting `PNG`/`JPG`/`BMP` to **WebP** (max `2048px`, quality `0.85`) only when the output is smaller than the original file.
+- **Bucket Selection Validation**: When uploading from the **All Buckets** view, **Select Bucket** starts empty and requires choosing an existing bucket or entering a new bucket name before submitting. Both inputs are mutually exclusive—filling one automatically clears the other.
+
+> [!NOTE]
+> The cropper and WebP optimizer apply only to manual uploads performed in the **PadiBase Studio UI**. Direct uploads via the **REST API** or **JS SDK** send files as-is so client applications retain full control over image processing.
+
 ### Via REST API:
 #### Step 1: Upload File to Storage
 ```bash
