@@ -12,7 +12,8 @@
 4. [🔑 Authentication Endpoints Specification](#4-authentication-endpoints-specification)
 5. [🔄 Token Rotation & TokenKey Session Revocation](#5-token-rotation--tokenkey-session-revocation)
 6. [🛡️ Brute-Force Rate Limiting Protection](#6-brute-force-rate-limiting-protection)
-7. [💻 Usage via PadiBase JS SDK](#7-usage-via-padibase-js-sdk)
+7. [🧩 Multi-Method Authentication (Password, OTP, OAuth2, TOTP & MFA)](#7-multi-method-authentication-password-otp-oauth2-totp--mfa)
+8. [💻 Usage via PadiBase JS SDK](#8-usage-via-padibase-js-sdk)
 
 ---
 
@@ -188,7 +189,51 @@ PadiBase enforces built-in **sensitive-path rate limiting**:
 
 ---
 
-## 7. 💻 Usage via PadiBase JS SDK
+## 7. 🧩 Multi-Method Authentication (Password, OTP, OAuth2, TOTP & MFA)
+
+Each `auth`-type table stores its authentication method settings inside `_tables.options.authOptions` and can be configured in **PadiBase Studio → Tables → API & Rules → Settings → Auth Methods** (no `.env` edits needed for provider credentials).
+
+### Discover Enabled Methods
+`GET /api/collections/:authTable/auth-methods` (shortcut: `GET /api/auth/methods`)
+Returns active methods and public OAuth2 provider metadata (**never** exposes `clientSecret`).
+
+### 1. Identity/Password Options
+- Toggle password login on/off (`password.enabled`).
+- Choose allowed `identityFields` (e.g., `email`, `username`, or custom text columns). Exact `email` matches always take precedence over other fields.
+
+### 2. One-Time Password (OTP via Email)
+- Backed by the `_otps` system table (salted SHA-256 hash, single-use, max 5 failed attempts, duration `30–3600s`, length `4–8` digits).
+- `POST /api/:authTable/request-otp` — sends a numeric login code via SMTP (returns `otpId` and `expiresIn`; in production, never reveals whether an account exists).
+- `POST /api/:authTable/auth-with-otp` — `{ "otpId": "...", "password": "123456" }` (or `"code"`).
+
+### 3. OAuth2 Social Login
+- Built-in presets for **Apple**, **Google**, **Microsoft**, **Yandex**, **Facebook**, **GitHub**, **GitLab**, **Bitbucket**, **Discord**, **X/Twitter**, **Spotify**, **Slack**, **Twitch**, **LinkedIn**, and **Kakao**, plus **OpenID Connect / Custom** providers with optional **PKCE** (`code_verifier`).
+- Backed by the `_external_auths` system table linking `(collection_id, provider, provider_id)` to user records.
+- `POST /api/:authTable/auth-with-oauth2` — `{ "provider": "google", "code": "...", "redirectUrl": "...", "codeVerifier": "..." }`.
+  - Automatically links to an existing account when the provider returns a verified matching email, or creates a new user record if none exists.
+  - Returns `{ token, record, meta: { id, provider, email, name, avatarUrl, isNew, rawUser } }`.
+
+### 4. Google Authenticator / TOTP (RFC 6238)
+- Pure-Rust RFC 6238 TOTP (6 digits, 30-second window, ±30s clock skew, replay protection via `last_used_step`), backed by the `_totp_secrets` system table.
+- Works with **Google Authenticator**, **Authy**, **1Password**, and any standard TOTP app. No Google API keys or external registration are required—the app label shown in the authenticator comes directly from the **Issuer Name** encoded in `otpauthUrl`.
+- Super Admin login (`/api/admins/*`) is separate and unaffected by auth-table `authOptions`.
+- **Enrollment flow (authenticated user):**
+  1. `GET /api/:authTable/totp/status` — check if TOTP is available and enabled for the current user.
+  2. `POST /api/:authTable/totp/setup` — returns `{ secret, otpauthUrl, issuer, account }`. Render `otpauthUrl` as a QR code for the user to scan.
+  3. `POST /api/:authTable/totp/confirm` — `{ "code": "123456" }` activates TOTP for the account.
+  4. `POST /api/:authTable/totp/disable` — `{ "code": "123456" }` or `{ "password": "..." }` disables TOTP.
+- **Login / MFA Step 2:**
+  - `POST /api/:authTable/auth-with-totp` — `{ "identity": "...", "code": "123456" }` (standalone) or `{ "mfaId": "...", "code": "123456" }` (MFA step 2).
+
+### 5. Multi-Factor Authentication (MFA / 2FA)
+- Backed by the `_mfas` system table (default session duration `1800s`, configurable `60–7200s`).
+- Requires at least **2 distinct enabled auth methods** (e.g. Password + OTP, Password + Google Authenticator/TOTP, or OAuth2 + OTP/TOTP).
+- **Step 1:** Complete any enabled auth method without `mfaId`. Server responds with `401 Unauthorized` containing `{ "mfaId": "...", "expiresIn": 1800, "firstMethod": "password" }`.
+- **Step 2:** Complete a **different** enabled auth method passing `{ "mfaId": "..." }` to consume the single-use MFA session and receive the JWT token.
+
+---
+
+## 8. 💻 Usage via PadiBase JS SDK
 
 ```javascript
 import PadiBase from 'padibase';

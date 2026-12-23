@@ -4,6 +4,28 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [Unreleased]
+
+### 🔐 Multi-Method Authentication (Identity/Password, Email OTP, OAuth2, TOTP & MFA)
+
+- **Per-Table `authOptions` Configuration (`src/core/schema.rs`, `src/core/db.rs`, `ui/src/stores/table.js`)**: Added `AuthOptions` (`password`, `otp`, `totp`, `oauth2`, `mfa`) persisted per auth table inside `_tables.options.authOptions` (no `.env` changes or `_tables` column migrations required). Preserved `authOptions` in `sanitizeTablePayload`.
+- **Identity/Password Controls (`src/api/auth_records.rs`)**: Enforced `password.enabled` and dynamic `identityFields` (validated against `IntrospectedColumn.name` metadata, prioritizing exact `email` matches). Extracted shared `issue_auth_session` helper.
+- **Email OTP Login (`src/core/db.rs`, `src/core/email.rs`, `src/api/auth_records.rs`, `src/api/router.rs`)**: Added `_otps` table, `SmtpEvents.otp` / `SmtpTemplates.otp` / `render_otp_email`, and endpoints `GET .../auth-methods`, `POST .../request-otp`, and `POST .../auth-with-otp` (salted SHA-256 hash, constant-time verification, single-use, max 5 attempts, duration `30..=3600s`, length `4..=8` digits, anti-enumeration in production).
+- **OAuth2 Social Login (`src/core/oauth2.rs`, `src/core/db.rs`, `src/api/auth_records.rs`, `src/api/router.rs`)**: Added `_external_auths` table, 15 built-in provider presets (**Apple**, **Google**, **Microsoft**, **Yandex**, **Facebook**, **GitHub** with `/user/emails` fallback, **GitLab**, **Bitbucket**, **Discord**, **X/Twitter**, **Spotify**, **Slack**, **Twitch**, **LinkedIn**, **Kakao**) plus OpenID Connect / Custom providers with optional PKCE, `POST .../auth-with-oauth2`, verified-email account linking, auto user creation, and public-only provider projection in `auth-methods` (never exposing `clientSecret`).
+- **Two-Step MFA / 2FA (`src/core/db.rs`, `src/api/auth_records.rs`)**: Added `_mfas` table and `finalize_auth_or_mfa` shared across `password`, `otp`, `totp`, and `oauth2` endpoints. Step 1 returns `401` with a single-use `mfaId`; step 2 verifies a distinct auth method with `{ mfaId }` before issuing the JWT.
+- **Google Authenticator / TOTP (`src/core/totp.rs`, `src/core/schema.rs`, `src/core/db.rs`, `src/api/auth_records.rs`, `src/api/router.rs`)**: Added zero-dependency RFC 6238 TOTP (SHA-1, HMAC-SHA1, Base32, `otpauth://` URI, ±30s skew, replay protection via `last_used_step`), `_totp_secrets` table, and endpoints `GET .../totp/status`, `POST .../totp/setup`, `POST .../totp/confirm`, `POST .../totp/disable`, and `POST .../auth-with-totp` (standalone or MFA step 2).
+- **Studio Auth Methods UI (`ui/src/components/ApiEndpointsDrawer.vue`, `ui/src/main.ts`)**: Added an **Auth Methods** accordion inside **Table Setup & API → Settings** (for `auth` tables) with full configuration panels for **Identity/Password**, **OAuth2** (searchable `+ Add provider` picker dialog with 15 brand presets + OpenID Connect / Custom, and `autocomplete="off"` / `autocomplete="new-password"` to prevent browser autofill on `Client ID` / `Client Secret`), **One-time password (OTP)**, **Authenticator App (Google Authenticator / TOTP)**, and **Multi-factor authentication (MFA)** (with 2-method warning). Added FontAwesome `brands.min.css` import for provider icons.
+- **AI Context Docs (`src/core/functions.rs`, `.agents/skills/padibase/auth-api.md`)**: Documented `auth-methods`, `request-otp`, `auth-with-otp`, `auth-with-oauth2`, `totp/*`, `auth-with-totp`, the 2-step `mfaId` flow, ready-to-use JS/Fetch client examples, and `padibase auth` CLI commands in the generated auth API reference.
+- **Development-Only Auth Settings CLI (`src/cli/commands.rs`)**: Added `padibase auth` (`show`, `password`, `otp`, `totp`, `mfa`, `oauth2`, `oauth2-set`, `oauth2-remove`) strictly gated to `APP_ENV=development` (`!Env::is_development()` refuses execution) so agents and developers can manage `authOptions` safely from the terminal. Masks `clientSecret` by default unless `--reveal-secrets` is passed.
+
+### 🎨 Studio UI, Dev Workflow & CI Fixes
+
+- **Production Glass Blur Fix (`ui/src/layouts/MainLayout.vue`)**: Reordered `-webkit-backdrop-filter` before standard `backdrop-filter` on `.padi-glass-sidebar` and `.padi-slim-topbar` so Vite 8 / LightningCSS no longer drops the standard property during production builds.
+- **Strict Dev Server Port & Auto-Open (`ui/vite.config.ts`)**: Set `port: 5173`, `strictPort: true`, and `open: '/_padibase/'` for reliable live-reload development.
+- **Release CI macOS Runner Fix (`.github/workflows/release.yml`)**: Switched `macos-x86_64` from `macos-latest` (arm64 capacity pool) to `macos-15-intel`.
+
+---
+
 ## [0.1.5] - 2026-12-23
 
 ### 🖼️ Studio Storage Upload: Lightweight Image Cropper & Bucket Validation
