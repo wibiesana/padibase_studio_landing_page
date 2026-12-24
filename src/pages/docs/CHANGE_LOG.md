@@ -31,6 +31,8 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 - **OTP Verify Duplicate Field Fix (`src/api/auth_records.rs`, `padi_js_sdk/src/services/AuthService.ts`, `RecordService.ts`)**: Separated `password` and `code` fields in `AuthWithOtpRequest` (preventing Serde 422 `duplicate field`) and updated SDK `authWithOtp` to send `password` only.
 - **SDK Envelope Auto-Unwrap (`padi_js_sdk/src/PadiBase.ts`)**: `PadiBase.send()` now automatically unwraps PadiBase `item` (and paginated `item` + `meta`) envelopes so all SDK auth and record methods work seamlessly across `full`, `simple`, and `raw` response formats.
 - **No Auto-Filled Recipient Email (`ui/src/pages/settings/IndexPage.vue`)**: Cleared `testEmailForm.email` on opening the **Send Test Email** modal (removed `admins.value?.[0]?.email` default) and added `autocomplete="off"` to prevent browser autofill.
+- **Context-Aware Mock Data Seeding (`src/cli/commands.rs`)**: Updated `padibase seed` (`generate_mock_value`) to inspect table and column names and use international English sample data—product/item/menu tables (e.g., `pos_products`, `product_name`) generate product names and categories (`Beverages`, `Food`, `Snacks`, `Desserts`), chat/room tables generate group names, and person tables/columns generate international person names, addresses, and phone numbers.
+- **Unused Import Cleanup (`src/api/auth_records.rs`)**: Removed unused `check_permission` and `RecordAction` imports.
 
 ---
 
