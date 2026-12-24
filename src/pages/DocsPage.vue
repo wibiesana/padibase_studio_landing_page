@@ -173,6 +173,7 @@ const iconMap = {
   'SERVER_SIDE_FUNCTIONS.md': 'bolt',
   'CRON_JOBS.md': 'schedule',
   'FRONTEND_INTEGRATION.md': 'devices',
+  'JS_SDK.md': 'code',
   'MULTI_DATABASE.md': 'storage',
   'REALTIME.md': 'sensors',
   'SECURITY.md': 'security',
@@ -219,6 +220,7 @@ const explicitOrder = [
   'server side functions',
   'cron jobs',
   'frontend integration',
+  'js sdk',
   'multi database',
   'realtime',
   'security',
@@ -273,6 +275,8 @@ for (const path in mdModules) {
       .replace(/\bSql\b/g, 'SQL')
       .replace(/\bMvc\b/g, 'MVC')
       .replace(/\bIp\b/g, 'IP')
+      .replace(/\bJs\b/g, 'JS')
+      .replace(/\bSdk\b/g, 'SDK')
   }
 
   if (!mdCategoriesMap[catTitle]) {

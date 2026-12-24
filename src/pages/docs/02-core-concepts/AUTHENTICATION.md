@@ -256,4 +256,35 @@ await padi.collection('users').changePassword('SecurePassword123!', 'NewPassword
 
 // 4. Logout:
 padi.authStore.clear();
+
+// 5. Discover enabled auth methods & public OAuth2 providers:
+const methods = await padi.auth.listAuthMethods();
+
+// 6. Email OTP login:
+const otp = await padi.auth.requestOtp('budi@example.com');
+await padi.auth.authWithOtp(otp.otpId, '123456', { remember: true });
+
+// 7. OAuth2 login (callback exchange with PKCE):
+const oauthAuth = await padi.auth.authWithOAuth2({
+  provider: 'google',
+  code: callbackCode,
+  codeVerifier: storedPkceVerifier,
+  redirectUrl: `${window.location.origin}/auth/callback`,
+});
+console.log('OAuth2 meta:', oauthAuth.meta);
+
+// 8. Google Authenticator / TOTP setup & verification:
+const totpStatus = await padi.auth.totpStatus();
+const totpSetup = await padi.auth.totpSetup(); // Render totpSetup.otpauthUrl as QR code
+await padi.auth.totpConfirm('123456');
+await padi.auth.totpDisable({ code: '123456' }); // or { password: 'currentPassword' }
+
+// 9. Two-step MFA login (Password -> TOTP or Email OTP):
+try {
+  await padi.auth.login('budi@example.com', 'SecurePassword123!');
+} catch (err) {
+  if (err.status === 401 && err.data?.mfaId) {
+    await padi.auth.authWithTotp({ mfaId: err.data.mfaId, code: '123456', remember: true });
+  }
+}
 ```

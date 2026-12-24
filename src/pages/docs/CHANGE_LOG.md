@@ -23,6 +23,9 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 - **Production Glass Blur Fix (`ui/src/layouts/MainLayout.vue`)**: Reordered `-webkit-backdrop-filter` before standard `backdrop-filter` on `.padi-glass-sidebar` and `.padi-slim-topbar` so Vite 8 / LightningCSS no longer drops the standard property during production builds.
 - **Strict Dev Server Port & Auto-Open (`ui/vite.config.ts`)**: Set `port: 5173`, `strictPort: true`, and `open: '/_padibase/'` for reliable live-reload development.
 - **Release CI macOS Runner Fix (`.github/workflows/release.yml`)**: Switched `macos-x86_64` from `macos-latest` (arm64 capacity pool) to `macos-15-intel`.
+- **Auto-Refresh Schema Cache in Dev (`src/core/env.rs`)**: Changed default `SCHEMA_CACHE_TTL_SECS` to `2` seconds when `APP_ENV=development` (remains `0` / never expire in production) so CLI changes (`padibase migrate`, `padibase auth`, etc.) appear without restarting the server.
+- **Auth Rate-Limit Coverage (`src/core/response.rs`)**: Added `/request-otp`, `/auth-with-otp`, `/auth-with-oauth2`, `/auth-with-totp`, `/totp/setup`, `/totp/confirm`, and `/totp/disable` to `is_auth_sensitive_path`.
+- **JS/TS SDK Auth Sync (`padi_js_sdk/src/types.ts`, `AuthService.ts`, `RecordService.ts`)**: Added `listAuthMethods`, `requestOtp`, `authWithOtp`, `authWithOAuth2`, `totpStatus`, `totpSetup`, `totpConfirm`, `totpDisable`, `authWithTotp`, and optional `mfaId` support on `login` / `authWithPassword`, plus synced `.agents/skills/padibase/js-sdk.md` and docs examples.
 
 ---
 

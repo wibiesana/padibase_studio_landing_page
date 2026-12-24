@@ -53,6 +53,7 @@ Welcome to the official documentation for **PadiBase Studio** — a modern Backe
 - **[Server-Side JS Functions](03-advanced/SERVER_SIDE_FUNCTIONS.md)**: Embedded JS runtime (`/api/fn/*`), hot-reload `./padi_functions/*.js`, Active Record + auto-realtime SSE, `ctx.db.paginate`, `config.route`, AI `padibase.d.ts`, and Copy AI Prompt.
 - **[Cron & Scheduled Tasks](03-advanced/CRON_JOBS.md)**: Built-in Tokio cron scheduler, Visual Schedule Builder (Interval, Daily, Specific Days, Monthly, Yearly), and SQL/HTTP/JS Function jobs.
 - **[Frontend Integration & JS/TS SDK](03-advanced/FRONTEND_INTEGRATION.md)**: Official `padibase` SDK guide for Vue 3, React, Svelte, and Direct HTTP methods.
+- **[JavaScript / TypeScript SDK (`padibase`)](03-advanced/JS_SDK.md)**: Complete SDK reference covering CRUD, multi-method Auth (Password, OTP, OAuth2, Google Authenticator/TOTP, MFA), Realtime SSE, Storage, JS Functions, and Transactions.
 - **[Multi-Database Engine](03-advanced/MULTI_DATABASE.md)**: Configuring SQLite (WAL), MySQL, MariaDB, and PostgreSQL + 2-Level Foreign Key introspection.
 - **[Realtime SSE Stream](03-advanced/REALTIME.md)**: Live event broadcasting (`/api/realtime`) and Studio Realtime Monitor.
 - **[Security Architecture](03-advanced/SECURITY.md)**: Default logged-in mutation guards, Argon2id, CORS, and path canonicalization.
