@@ -105,6 +105,7 @@ Every Auth Collection automatically provides the following endpoints:
   "passwordConfirm": "SecurePassword123!"
 }
 ```
+`POST .../register` is **independent of the table's `createRule`** (so `POST /api/:authTable` can remain locked down for admins/logged-in users while sign-up stays open). Public self-registration is controlled by `authOptions.allowRegister` (default: **`true` / ON**). When toggled **OFF** (in **Studio → Tables → API & Rules → Settings → Auth Methods** or via `padibase auth register --table users --disable`), non-admin callers receive `403 Forbidden` while admins can still create users. Non-admin callers are always restricted to `role = "user"` with privileged fields stripped.
 
 ### 2. Password Login
 `POST /api/collections/:authTable/auth-with-password`
@@ -203,7 +204,7 @@ Returns active methods and public OAuth2 provider metadata (**never** exposes `c
 
 ### 2. One-Time Password (OTP via Email)
 - Backed by the `_otps` system table (salted SHA-256 hash, single-use, max 5 failed attempts, duration `30–3600s`, length `4–8` digits).
-- `POST /api/:authTable/request-otp` — sends a numeric login code via SMTP (returns `otpId` and `expiresIn`; in production, never reveals whether an account exists).
+- `POST /api/:authTable/request-otp` — sends a numeric login code via SMTP (returns `otpId` and `expiresIn`; in production, never reveals whether an account exists, and `otpCode` is only returned in local loopback development mode for testing without SMTP).
 - `POST /api/:authTable/auth-with-otp` — `{ "otpId": "...", "password": "123456" }` (or `"code"`).
 
 ### 3. OAuth2 Social Login
