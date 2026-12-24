@@ -1,28 +1,35 @@
-# 📦 PadiBase JS/TS SDK (`padibase`)
+# 📦 PadiBase JS/TS SDK (`padibase`) — Complete Reference & Examples
 
-The official zero-dependency JavaScript & TypeScript SDK for **PadiBase Studio** — works seamlessly in **Vue 3, React, Next.js, Nuxt, Svelte**, and **Node.js 18+**.
+Official zero-dependency JavaScript & TypeScript SDK for **PadiBase Studio** — works in **Vue 3, React, Next.js, Nuxt, Svelte**, and **Node.js 18+**. Everything you need (every service, method list, and copy-paste example) is on this single page.
+
+> [!IMPORTANT]
+> **Missing Auth Method? Update `padibase` SDK:**
+> Multi-method auth helpers (`listAuthMethods`, `requestOtp`, `authWithOtp`, `authWithOAuth2`, `totpStatus`, `totpSetup`, `totpConfirm`, `totpDisable`, `authWithTotp`, and `mfaId` support on `login`/`authWithPassword`) require the updated SDK release. If any method is missing or throws `... is not a function`, upgrade with:
+> ```bash
+> npm i padibase@latest
+> ```
+> Or fall back temporarily to `padi.get(...)` / `padi.post(...)` against the REST endpoints documented in **Authentication**.
 
 ---
 
 ## 📋 Table of Contents
 
-1. [Installation & Singleton Setup](#1-installation--singleton-setup)
-2. [Tables & Records CRUD](#2-tables--records-crud)
-3. [Authentication (Password, OTP, OAuth2, TOTP & MFA)](#3-authentication-password-otp-oauth2-totp--mfa)
-4. [Realtime SSE Subscriptions](#4-realtime-sse-subscriptions)
-5. [File Storage & Uploads](#5-file-storage--uploads)
+1. [Installation, Client & `authStore`](#1-installation-client--authstore)
+2. [Tables & Records (`padi.table(name)` / `padi.from(name)`)](#2-tables--records-paditablename--padifromname)
+3. [Authentication (`padi.auth` & `padi.table(authTable)`)](#3-authentication-padiauth--paditableauthtable)
+4. [Realtime SSE (`padi.realtime` & `.subscribe`)](#4-realtime-sse-padirealtime--subscribe)
+5. [File Storage (`padi.storage` / `padi.files`)](#5-file-storage-padistorage--padifiles)
 6. [Server-Side JS Functions, HTTP Helpers & Transactions](#6-server-side-js-functions-http-helpers--transactions)
-7. [Error Handling (`ClientResponseError`)](#7-error-handling-clientresponseerror)
+7. [Admin, Collections, Functions & Cron Services](#7-admin-collections-functions--cron-services)
+8. [Error Handling (`ClientResponseError`)](#8-error-handling-clientresponseerror)
 
 ---
 
-## 1. Installation & Singleton Setup
+## 1. Installation, Client & `authStore`
 
 ```bash
 npm i padibase
 ```
-
-Create a shared client instance (e.g. `src/lib/padi.ts`):
 
 ```ts
 import PadiBase from 'padibase';
@@ -34,58 +41,106 @@ export const padi = new PadiBase(
 export default padi;
 ```
 
-- Persists JWT tokens and user records automatically in `localStorage` via `padi.authStore` (with in-memory fallback for SSR / Node.js).
-- Automatically attaches `Authorization: Bearer <token>` on authenticated requests.
+### Core Client Methods
+
+| Method | Purpose |
+|---|---|
+| `new PadiBase(baseUrl?, config?)` | Initialize client instance |
+| `padi.health()` | Check backend health (`GET /api/health`) |
+| `padi.buildUrl(path, query?)` | Build full URL with encoded query params |
+| `padi.send(path, options?)` | Low-level request with auto `Authorization: Bearer` |
+| `padi.get(path, options?)` / `post` / `patch` / `put` / `delete` | Direct HTTP helpers |
+| `padi.fn(name, options?)` | Call server-side JS function `/api/fn/<name>` |
+| `padi.custom(path, options?)` | Alias for custom `/api/fn/<path>` or `/api/...` route |
+| `padi.transaction(ops)` / `padi.batch(ops)` | Execute atomic multi-table transaction |
+| `padi.sql(query, params?)` | Execute raw SQL (Admin only) |
+
+### `padi.authStore`
+
+| Member | Purpose |
+|---|---|
+| `padi.authStore.token` | Active JWT token string |
+| `padi.authStore.record` | Active authenticated user/admin record |
+| `padi.authStore.isValid` | `true` when token is present and not expired |
+| `padi.authStore.save(token, record)` | Persist session (`localStorage` + memory fallback) |
+| `padi.authStore.clear()` | Clear stored session |
+| `padi.authStore.onChange(cb)` | Subscribe to auth state changes (returns unsubscribe fn) |
 
 ---
 
-## 2. Tables & Records CRUD
+## 2. Tables & Records (`padi.table(name)` / `padi.from(name)`)
 
-Use `padi.table(name)` (alias: `padi.from(name)`):
+| Method | Purpose |
+|---|---|
+| `getList(page?, perPage?, options?)` | Paginated list `{ page, perPage, totalItems, totalPages, items }` |
+| `getFullList(options?)` / `getAll(options?)` | Fetch all matching records |
+| `getFirst(options?)` | Fetch first matching record |
+| `getFirstListItem(filter, options?)` | Fetch first record matching filter expression |
+| `getCount(options?)` | Return total matching record count |
+| `getOne(id, options?)` | Fetch single record by ID |
+| `create(body, options?)` | Create a record (`object` or `FormData`) |
+| `createBatch(items, options?)` | Insert multiple records atomically |
+| `update(id, body, options?)` | Partial update by ID |
+| `delete(id, options?)` | Delete a record by ID |
+| `deleteBatch(ids, options?)` | Delete multiple records by IDs |
+| `export(options?)` | Export records |
+| `import(items, options?)` | Import records |
 
 ```ts
-// Paginated list
 const page1 = await padi.table('posts').getList(1, 20, {
   sort: '-created',
   filter: 'is_published = true',
 });
 
-// Fetch all records without pagination
 const all = await padi.table('posts').getFullList({ sort: '-created' });
-
-// First matching record & count
 const latest = await padi.table('posts').getFirst({ sort: '-created' });
+const one = await padi.table('posts').getFirstListItem('slug = "hello-world"');
 const total = await padi.table('posts').getCount({ filter: 'is_published = true' });
-
-// Single record by ID
 const post = await padi.table('posts').getOne('RECORD_ID');
 
-// Create, Update, Delete
 const created = await padi.table('posts').create({ title: 'Hello', is_published: true });
 const updated = await padi.table('posts').update(created.id, { title: 'Updated' });
 await padi.table('posts').delete(created.id);
 
-// Batch Create & Batch Delete
 const batch = await padi.table('tags').createBatch([{ name: 'rust' }, { name: 'vue' }]);
 await padi.table('tags').deleteBatch(batch.map((t) => t.id));
 ```
 
 ---
 
-## 3. Authentication (Password, OTP, OAuth2, TOTP & MFA)
+## 3. Authentication (`padi.auth` & `padi.table(authTable)`)
 
-Use `padi.auth` for the default `users` table (`/api/auth/*`), or `padi.table('<authTable>')` for any custom auth table (e.g., `customers`, `members`).
+Every auth method below works on **`padi.auth`** (default `users` table, `/api/auth/*`) **and** on **`padi.table('<authTable>')`** (any custom auth table, `/api/<table>/*`).
 
-### A. Identity/Password, Register & Profile
+| Method (`padi.auth.*` / `padi.table(t).*`) | Endpoint | Auto-saves `authStore` |
+|---|---|---|
+| `login` / `authWithPassword(identity, password, { remember?, mfaId? })` | `POST .../login` | Yes |
+| `register(data)` | `POST .../register` | Yes (if token returned) |
+| `getProfile()` | `GET .../me` | No |
+| `updateProfile(data)` | `PATCH .../me` | Yes (updates record) |
+| `refresh` / `authRefresh()` | `POST .../refresh` | Yes |
+| `changePassword(oldPassword, newPassword, confirm?)` | `POST .../change-password` | No |
+| `requestPasswordReset(email)` | `POST .../forgot-password` | No |
+| `confirmPasswordReset(token, password, confirm?)` | `POST .../reset-password` | No |
+| `requestVerification(email)` | `POST .../request-verification` | No |
+| `confirmVerification(token)` | `POST .../confirm-verification` | No |
+| `logout()` | `POST .../logout` | Clears store |
+| `listAuthMethods()` | `GET .../methods` / `auth-methods` | No |
+| `requestOtp(email)` | `POST .../request-otp` | No |
+| `authWithOtp(otpId, code, { remember?, mfaId? })` | `POST .../auth-with-otp` | Yes |
+| `authWithOAuth2({ provider, code, redirectUrl, codeVerifier?, createData?, remember?, mfaId? })` | `POST .../auth-with-oauth2` | Yes |
+| `totpStatus()` | `GET .../totp/status` | No |
+| `totpSetup()` | `POST .../totp/setup` | No |
+| `totpConfirm(code)` | `POST .../totp/confirm` | No |
+| `totpDisable({ code?, password? })` | `POST .../totp/disable` | No |
+| `authWithTotp({ code, identity?, email?, mfaId?, remember? })` | `POST .../auth-with-totp` | Yes |
+
+### Examples
 
 ```ts
-// Login (`remember`: false = 1d, true = JWT_REMEMBER_DAYS/30d, omitted = JWT_EXPIRY_DAYS/14d)
-const authData = await padi.auth.login('user@example.com', 'password123', { remember: true });
-
-// Custom auth table
-await padi.table('customers').authWithPassword('user@example.com', 'password123', { remember: true });
-
-// Register
+// A. Password login, register, profile & lifecycle
+await padi.auth.login('user@example.com', 'password123', { remember: true });
+await padi.table('customers').authWithPassword('user@example.com', 'password123');
 await padi.auth.register({
   email: 'new@example.com',
   username: 'newuser',
@@ -93,103 +148,53 @@ await padi.auth.register({
   password: 'password123',
   passwordConfirm: 'password123',
 });
-
-// Session & Profile
-console.log(padi.authStore.isValid, padi.authStore.record);
 const me = await padi.auth.getProfile();
 await padi.auth.updateProfile({ name: 'Updated Name' });
-
-// Change / Reset Password & Email Verification
-await padi.auth.changePassword('oldPassword123', 'newPassword456', 'newPassword456');
+await padi.auth.changePassword('oldPass', 'newPass', 'newPass');
 await padi.auth.requestPasswordReset('user@example.com');
-await padi.auth.confirmPasswordReset('RESET_TOKEN', 'newPassword456', 'newPassword456');
+await padi.auth.confirmPasswordReset('RESET_TOKEN', 'newPass', 'newPass');
 await padi.auth.requestVerification('user@example.com');
 await padi.auth.confirmVerification('VERIFY_TOKEN');
-
-// Refresh token & Logout
 await padi.auth.refresh();
 await padi.auth.logout();
 
-// Reactive auth state listener
+// Reactive listener
 const unsub = padi.authStore.onChange((token, record) => {
   console.log('Auth changed:', Boolean(token), record);
 });
-```
 
-### B. Discover Enabled Auth Methods
-
-```ts
-// Returns enabled methods & public OAuth2 providers (never exposes clientSecret)
+// B. Discover enabled methods & public OAuth2 providers (never exposes clientSecret)
 const methods = await padi.auth.listAuthMethods();
-// or table-scoped:
-const customerMethods = await padi.table('customers').listAuthMethods();
-```
 
-### C. Email One-Time Password (OTP)
+// C. Email OTP
+const otpReq = await padi.auth.requestOtp('user@example.com');
+await padi.auth.authWithOtp(otpReq.otpId, '123456', { remember: true });
 
-```ts
-// 1. Request 4-8 digit OTP sent via SMTP
-const otp = await padi.auth.requestOtp('user@example.com');
-
-// 2. Verify OTP (auto-saves token & record to padi.authStore)
-const authRes = await padi.auth.authWithOtp(otp.otpId, '123456', { remember: true });
-```
-
-### D. OAuth2 Social Login (with PKCE)
-
-```ts
-// After redirecting the user to provider.authUrl and receiving ?code=...&state=...
-const authRes = await padi.auth.authWithOAuth2({
-  provider: 'google', // or 'github', 'discord', etc.
+// D. OAuth2 (after redirect & callback receiving ?code=...&state=...)
+const oauthRes = await padi.auth.authWithOAuth2({
+  provider: 'google',
   code: callbackCode,
   codeVerifier: storedPkceVerifier,
   redirectUrl: `${window.location.origin}/auth/callback`,
   remember: true,
 });
+console.log(oauthRes.meta?.provider, oauthRes.meta?.isNew);
 
-console.log(authRes.meta?.provider, authRes.meta?.isNew);
-```
-
-### E. Google Authenticator / TOTP (RFC 6238)
-
-```ts
-// 1. Check enrollment status (authenticated user)
+// E. Google Authenticator / TOTP (RFC 6238)
 const status = await padi.auth.totpStatus(); // { available, enabled }
-
-// 2. Start enrollment -> render `setup.otpauthUrl` as a QR code for Google Authenticator
-const setup = await padi.auth.totpSetup();
-console.log(setup.secret, setup.otpauthUrl);
-
-// 3. Confirm with the first 6-digit code shown in the authenticator app
+const setup = await padi.auth.totpSetup();   // Render setup.otpauthUrl as QR code
 await padi.auth.totpConfirm('123456');
+await padi.auth.totpDisable({ code: '123456' }); // or { password: 'currentPassword' }
+await padi.auth.authWithTotp({ identity: 'user@example.com', code: '123456' });
 
-// 4. Disable later (requires current TOTP code OR account password)
-await padi.auth.totpDisable({ code: '123456' });
-// or: await padi.auth.totpDisable({ password: 'currentPassword' });
-
-// 5. Standalone TOTP login (when MFA is off)
-await padi.auth.authWithTotp({
-  identity: 'user@example.com',
-  code: '123456',
-  remember: true,
-});
-```
-
-### F. Two-Step MFA / 2FA (`mfaId`)
-
-When MFA is enabled on the auth table, completing factor 1 throws a `401` `ClientResponseError` containing `err.data.mfaId`. Submit a **different** enabled method with that `mfaId`:
-
-```ts
+// F. Two-step MFA (`401` + `mfaId` -> second distinct method)
 try {
   await padi.auth.login('user@example.com', 'password123', { remember: true });
 } catch (err: any) {
   if (err.status === 401 && err.data?.mfaId) {
     const mfaId = err.data.mfaId;
-
-    // Option 1: Complete step 2 with Google Authenticator / TOTP
     await padi.auth.authWithTotp({ mfaId, code: '123456', remember: true });
-
-    // Option 2: Complete step 2 with Email OTP
+    // Or Email OTP:
     // const otp = await padi.auth.requestOtp('user@example.com');
     // await padi.auth.authWithOtp(otp.otpId, '123456', { mfaId, remember: true });
   } else {
@@ -198,38 +203,47 @@ try {
 }
 ```
 
-> **Note:** Every auth method above is also available on `padi.table('<authTable>')` (e.g., `padi.table('customers').authWithOAuth2(...)`, `padi.table('customers').totpSetup()`, `padi.table('customers').authWithTotp(...)`).
-
 ---
 
-## 4. Realtime SSE Subscriptions
+## 4. Realtime SSE (`padi.realtime` & `.subscribe`)
+
+| Method | Purpose |
+|---|---|
+| `padi.table(name).subscribe(topic, cb)` | Subscribe to `'*'` or a specific record ID |
+| `padi.realtime.unsubscribe(topic?, cb?)` | Unsubscribe topic/listener |
+| `padi.realtime.unsubscribeByPrefix(prefix)` | Unsubscribe all topics matching prefix |
+| `padi.realtime.isConnected()` | Check SSE connection state |
+| `padi.realtime.connect()` / `disconnect()` | Manually connect or disconnect |
+| `padi.realtime.onResync(cb)` | Register callback invoked after SSE reconnect |
 
 ```ts
-// Subscribe to all events on a table ('*' or specific record ID)
 const unsubscribe = await padi.table('posts').subscribe('*', (e) => {
   console.log(e.action, e.record); // 'create' | 'update' | 'delete'
 });
+const stopResync = padi.realtime.onResync(() => padi.table('posts').getList(1, 20));
 
-// Clean up when unmounting
 await unsubscribe();
+stopResync();
 ```
 
 ---
 
-## 5. File Storage & Uploads
+## 5. File Storage (`padi.storage` / `padi.files`)
+
+| Method | Purpose |
+|---|---|
+| `upload(bucket, fileOrFormData, options?)` | Upload file to storage bucket |
+| `getUrl(bucket, filename?, query?)` | Build public or `?download=1` file URL |
+| `delete(bucket, filename, options?)` | Delete file from bucket |
+| `list(bucket?, search?, options?)` | List buckets and stored files |
 
 ```ts
-// Upload a file to a storage bucket
 const uploaded = await padi.storage.upload('avatars', fileInput.files[0]);
-
-// Store the returned URL in any TEXT column
 await padi.table('users').update(userId, { avatar_url: uploaded.url });
 
-// Build public or force-download URL
 const viewUrl = padi.storage.getUrl('avatars', 'avatar.png');
 const downloadUrl = padi.storage.getUrl('avatars/avatar.png', { download: 1 });
-
-// Delete file from bucket
+const files = await padi.storage.list('avatars');
 await padi.storage.delete('avatars', 'avatar.png');
 ```
 
@@ -238,17 +252,18 @@ await padi.storage.delete('avatars', 'avatar.png');
 ## 6. Server-Side JS Functions, HTTP Helpers & Transactions
 
 ```ts
-// Call a custom JS function in padi_functions/
+// Call custom JS function in padi_functions/
 const checkout = await padi.fn('checkout', {
   method: 'POST',
   body: { items: [{ item_id: 'itm_1', quantity: 2 }] },
 });
 
-// Alias: padi.custom('path') calls /api/fn/path (or direct URL if starting with /api/)
+// Alias for /api/fn/path or direct /api/* route
 const stats = await padi.custom('reports/monthly');
 
 // Direct HTTP helpers
-const health = await padi.get('/api/health');
+const health = await padi.health();
+const raw = await padi.get('/api/health');
 
 // Atomic multi-table transaction
 await padi.transaction([
@@ -259,7 +274,27 @@ await padi.transaction([
 
 ---
 
-## 7. Error Handling (`ClientResponseError`)
+## 7. Admin, Collections, Functions & Cron Services
+
+*(Require Super Admin token from `padi.admins.authWithPassword`.)*
+
+| Service | Methods |
+|---|---|
+| `padi.admins` | `hasAdmins()`, `authWithPassword(email, password, opts?)`, `list()`, `create(email, password)`, `delete(id)`, `getSettings()`, `updateSettings(settings)`, `testEmail(to)` |
+| `padi.collections` | `getList()`, `getAll()`, `getOne(nameOrId)`, `create(data)`, `update(nameOrId, data)`, `rename(nameOrId, newName)`, `delete(nameOrId)`, `sync()`, `import(collections)` |
+| `padi.functions` | `list()`, `get(name)`, `save(name, code)`, `delete(name)`, `syncTypes()` |
+| `padi.cron` | `list()`, `create(data)`, `update(id, data)`, `delete(id)`, `run(id)` |
+
+```ts
+await padi.admins.authWithPassword('admin@example.com', 'adminPassword');
+const tables = await padi.collections.getAll();
+const jobs = await padi.cron.list();
+await padi.functions.syncTypes();
+```
+
+---
+
+## 8. Error Handling (`ClientResponseError`)
 
 Non-2xx responses throw a `ClientResponseError` with `status`, `message`, and `data`:
 
