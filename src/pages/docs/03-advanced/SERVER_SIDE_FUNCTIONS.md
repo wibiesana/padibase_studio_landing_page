@@ -99,6 +99,12 @@ You can edit `config` directly in code (single-line or multi-line, or `// @route
 - **`ctx.crypto.hmacSha256(secret, data)`**: Hex HMAC-SHA256 digest.
 - **`ctx.crypto.sha256(data)`**: Hex SHA-256 digest.
 - **`ctx.crypto.uuid()`**: Generate UUID v4.
+- **`ctx.cache`**: Uses Redis when `REDIS_URL` is configured, otherwise automatic in-memory RAM fallback:
+  - `.get(key)`: Return cached value or `null`.
+  - `.set(key, value, ttlSeconds?)`: Store JSON-serializable value (default TTL `60s`; `0` = no expiry).
+  - `.del(key)` / `.delPrefix(prefix)`: Remove single key or all keys matching a prefix.
+  - `.remember(key, ttlSeconds, fn)`: Return cached value or compute via `fn()`, cache it, and return it.
+  - `.isRedis()`: Returns `true` when backed by Redis.
 - **`ctx.env(key, fallback?)`**: Read environment variable.
 - **`ctx.log(...args)`**: Append message to Test Runner console logs.
 - **`ctx.json(data, status?, headers?)`**: Return JSON response with custom HTTP status.

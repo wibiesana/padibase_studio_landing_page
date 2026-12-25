@@ -19,26 +19,80 @@ Guidelines for running Padi Rust Framework in mission-critical production enviro
    - If running with public user registration on local storage, set `STORAGE_MAX_TOTAL_MB` to bound disk usage.
    - Configure your production database URL via `DATABASE_URL`.
 
-3. **Process Manager (Systemd)**:
-   Create `/etc/systemd/system/padi.service`:
+3. **Process Manager (Linux `systemd`):**
+   Create `/etc/systemd/system/padibase.service`:
    ```ini
    [Unit]
-   Description=Padi Rust REST API Service
+   Description=PadiBase BaaS Server
    After=network.target
 
    [Service]
    Type=simple
-   User=www-data
-   WorkingDirectory=/var/www/my-app
-   ExecStart=/var/www/my-app/target/release/padi_rust serve --port=8080 --host=127.0.0.1
+   User=padibase
+   Group=padibase
+   WorkingDirectory=/opt/padibase
+   ExecStart=/opt/padibase/padibase serve
    Restart=always
-   RestartSec=5
+   RestartSec=3
+   LimitNOFILE=65536
 
    [Install]
    WantedBy=multi-user.target
    ```
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now padibase
+   sudo systemctl status padibase
+   sudo journalctl -u padibase -f
+   ```
 
-4. **Nginx Reverse Proxy**:
+   **Windows Server (via NSSM):**
+   ```powershell
+   nssm install PadiBase "C:\padibase\padibase.exe" "serve"
+   nssm set PadiBase AppDirectory "C:\padibase"
+   nssm set PadiBase AppStdout "C:\padibase\logs\stdout.log"
+   nssm set PadiBase AppStderr "C:\padibase\logs\stderr.log"
+   nssm set PadiBase Start SERVICE_AUTO_START
+   nssm start PadiBase
+   ```
+
+   **macOS (via `launchd`):**
+   Create `~/Library/LaunchAgents/com.padibase.server.plist`:
+   ```xml
+   <?xml version="1.0" encoding="UTF-8"?>
+   <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+   <plist version="1.0">
+   <dict>
+     <key>Label</key><string>com.padibase.server</string>
+     <key>ProgramArguments</key>
+     <array>
+       <string>/opt/padibase/padibase</string>
+       <string>serve</string>
+     </array>
+     <key>WorkingDirectory</key><string>/opt/padibase</string>
+     <key>RunAtLoad</key><true/>
+     <key>KeepAlive</key><true/>
+     <key>StandardOutPath</key><string>/opt/padibase/stdout.log</string>
+     <key>StandardErrorPath</key><string>/opt/padibase/stderr.log</string>
+   </dict>
+   </plist>
+   ```
+   ```bash
+   launchctl load -w ~/Library/LaunchAgents/com.padibase.server.plist
+   ```
+
+4. **Reverse Proxy (Caddy, Nginx, or Apache):**
+
+   **Caddy (`Caddyfile` — automatic Let's Encrypt HTTPS):**
+   ```caddyfile
+   api.yourdomain.com {
+       reverse_proxy 127.0.0.1:8085 {
+           flush_interval -1
+       }
+   }
+   ```
+
+   **Nginx (SSE-safe for `/api/realtime`):**
    Edit your Nginx virtual host (e.g. `/etc/nginx/sites-available/padibase.conf` on Ubuntu/Debian or `/etc/nginx/conf.d/padibase.conf` on RHEL/CentOS):
    ```nginx
    server {
@@ -78,6 +132,28 @@ Guidelines for running Padi Rust Framework in mission-critical production enviro
 
    > **Proxy IP Header Note:** Ensure nginx *appends* (`$proxy_add_x_forwarded_for`) rather than overwrites (`$remote_addr`) or forwards untrusted client values blindly. PadiBase reads `X-Forwarded-For` from the right according to `TRUST_PROXY_HOPS` (default `1` for a single nginx proxy; set `TRUST_PROXY_HOPS=2` and `TRUST_PROXY=true` when chaining e.g. Cloudflare → remote nginx). For `/api/realtime`, `proxy_buffering off;` is required so SSE events reach clients immediately instead of stalling in Nginx buffers.
 
+   **Apache (enable `proxy`, `proxy_http`, `headers`; SSE-safe for `/api/realtime`):**
+   ```apache
+   <VirtualHost *:80>
+       ServerName api.yourdomain.com
+
+       ProxyPreserveHost On
+       RequestHeader set X-Forwarded-Proto "https" env=HTTPS
+
+       <Location "/api/realtime">
+           ProxyPass http://127.0.0.1:8085/api/realtime flushpackets=on timeout=86400
+           ProxyPassReverse http://127.0.0.1:8085/api/realtime
+       </Location>
+
+       ProxyPass / http://127.0.0.1:8085/
+       ProxyPassReverse / http://127.0.0.1:8085/
+   </VirtualHost>
+   ```
+   ```bash
+   sudo a2enmod proxy proxy_http headers && sudo systemctl reload apache2
+   sudo certbot --apache -d api.yourdomain.com
+   ```
+
 ---
 
 ## 🌐 Multi-Node & Horizontal Scaling
@@ -86,6 +162,11 @@ When running multiple `padiBase` instances behind a Load Balancer with a shared 
 
 ```env
 # 1. Cross-node Realtime SSE via Redis Pub/Sub & Redis Cache (`ctx.cache`)
+#    No auth          : redis://127.0.0.1:6379
+#    Password only    : redis://:your_password@127.0.0.1:6379
+#    Username + pass  : redis://your_username:your_password@127.0.0.1:6379/0
+#    TLS (cloud/etc.) : rediss://your_username:your_password@your-redis-host:6379
+#    Note: URL-encode special chars in passwords (e.g. @ -> %40, : -> %3A, / -> %2F, # -> %23).
 REDIS_URL=redis://127.0.0.1:6379
 REDIS_CACHE_PREFIX=padibase:cache:
 CACHE_SEARCH_TTL_SECS=0
@@ -137,12 +218,14 @@ For security, PadiBase enforces environment guards on destructive or developer-o
 | `padiBase cron list\|add\|enable\|disable\|remove\|run` | **Dev & Prod** | Manages scheduled jobs; verify SQL/JS target before running `cron run` in production. |
 | `padiBase storage info\|list\|read` | **Dev & Prod** | Read-only inspection of storage buckets and files (supports local & S3). |
 | `padiBase api-collection` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); prevents accidental API schema export on prod servers. |
+| `padiBase auth` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); manages `_tables.options.authOptions` (including `--skip-for-oauth2`). |
+| `padiBase email` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); manages `email_templates` (`show`, `set`, `reset`). |
 | `padiBase migrate` / `migrate make` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`). |
 | `padiBase seed` / `mock` | **Dev Only** | **Blocked in Prod** (`Env::is_development()`); `--fresh` clears existing rows before seeding. |
 
 > **Admin UI & `.agents/` in Production:** Set `ADMIN_UI_ENABLED=false` (or restrict `ADMIN_ALLOWED_IPS`) in `.env` if you do not want `/_padibase` exposed publicly, and ensure `.agents/` is not served via static web roots.
 
-> **Hosting a Public SPA (`padi_public`):** To serve your frontend build directly from PadiBase at `/`, enable `PADI_PUBLIC_ENABLED=true` during first-run console setup or in `.env`, then place your compiled `dist/` output (with `index.html`) inside `./padi_public` (or a custom `PADI_PUBLIC_DIR`). When `PADI_PUBLIC_ENABLED=true` and `index.html` is not yet present, PadiBase automatically creates a lightweight *"Under Development"* `index.html` placeholder without overwriting existing files. `/` will never auto-redirect to `/_padibase/`—the Admin UI is only reachable when `/_padibase/` is explicitly requested.
+> **Hosting a Public SPA (`padi_public`) or Separate Host:** To serve your frontend build directly from PadiBase at `/`, enable `PADI_PUBLIC_ENABLED=true` during first-run console setup or in `.env`, then place your compiled `dist/` output (with `index.html`) inside `./padi_public` (or a custom `PADI_PUBLIC_DIR`). When `PADI_PUBLIC_ENABLED=true` and `index.html` is not yet present, PadiBase automatically creates a lightweight *"Under Development"* `index.html` placeholder without overwriting existing files. `/` will never auto-redirect to `/_padibase/`—the Admin UI is only reachable when `/_padibase/` is explicitly requested. Alternatively, host your frontend on Vercel, Netlify, Cloudflare Pages, shared hosting, or another server, point its API base URL to your PadiBase server (e.g. `https://api.yourdomain.com`), and add that origin to `CORS_ALLOWED_ORIGINS`.
 
 ---
 

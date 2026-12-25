@@ -6,10 +6,10 @@
 
 ## 📋 System Requirements
 
-- **Operating System:**
-  - Windows (x64)
-  - Linux (x64 / ARM64)
-  - macOS (x64 / Apple Silicon ARM)
+- **Operating System (Pre-compiled binaries available):**
+  - Windows (`x86_64` / `arm64`)
+  - Linux (`x86_64` / `arm64`)
+  - macOS (`x86_64` Intel / `arm64` Apple Silicon)
 - **Database (One of the following):**
   - **SQLite** (Default — embedded high-performance WAL mode in `./padi_data`, zero configuration needed)
   - **PostgreSQL 12+**
@@ -17,23 +17,44 @@
 
 ---
 
-## 🛠️ Running the Pre-built Binary
+## 🛠️ Download & Run the Pre-built Binary
 
-### 1. Windows
-Open PowerShell or Command Prompt in the directory containing `padibase.exe`:
-```cmd
-padibase.exe serve --http 127.0.0.1:8085 --dir ./padi_data
-```
-Or simply double-click:
-```cmd
-init_backend.bat
+Download the latest archive from **[GitHub Releases](https://github.com/wibiesana/padi_baas/releases)**:
+
+| Operating System | Architecture | File to Download |
+|---|---|---|
+| **Windows** | x64 (Intel/AMD) | `padibase-vX.Y.Z-windows-x86_64.zip` |
+| **Windows** | ARM64 | `padibase-vX.Y.Z-windows-arm64.zip` |
+| **Linux** | x64 (Intel/AMD) | `padibase-vX.Y.Z-linux-x86_64.tar.gz` |
+| **Linux** | ARM64 | `padibase-vX.Y.Z-linux-arm64.tar.gz` |
+| **macOS** | Apple Silicon (M1–M4) | `padibase-vX.Y.Z-macos-arm64.tar.gz` |
+| **macOS** | Intel | `padibase-vX.Y.Z-macos-x86_64.tar.gz` |
+
+### 1. Windows (PowerShell)
+```powershell
+Expand-Archive padibase-v0.1.6-windows-x86_64.zip -DestinationPath .\padibase
+cd .\padibase
+.\padibase.exe serve
 ```
 
 ### 2. Linux / macOS
-Make the binary executable if necessary and launch it:
 ```bash
+tar -xzf padibase-v0.1.6-linux-x86_64.tar.gz
 chmod +x ./padibase
-./padibase serve --http 127.0.0.1:8085 --dir ./padi_data
+./padibase serve
+```
+
+> **macOS Gatekeeper:** If macOS blocks the downloaded binary, run `xattr -d com.apple.quarantine ./padibase` once.
+
+### 3. Verify Checksum (Optional)
+Each GitHub Release includes `SHA256SUMS.txt`:
+```bash
+# Linux / macOS
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+```powershell
+# Windows (PowerShell)
+Get-FileHash .\padibase-v0.1.6-windows-x86_64.zip -Algorithm SHA256
 ```
 
 ---
@@ -93,9 +114,9 @@ Generate ready-to-import API collections for Postman, Insomnia, Thunder Client, 
 
 ---
 
-## 🔄 Updating PadiBase (`padiBase update`)
+## 🔄 Updating PadiBase (`padibase update`)
 
-Check for newer releases on GitHub (`wibiesana/PadiBase`), back up the current binary, and install the latest version automatically:
+Check for newer releases on GitHub (`wibiesana/padi_baas`), back up the current binary, and install the latest version automatically:
 
 ```bash
 # Check if a newer version is available without installing
