@@ -70,3 +70,51 @@ PADI_PUBLIC_DIR=./padi_public
 - **Root Base Path (`/`):** Ensure your framework's `base` / `publicPath` build setting is set to `/` (the default in most frameworks), not a subpath.
 - **Avoid Backend Route Prefixes:** Client-side SPA routes must not start with `/api/*`, `/_padibase/*`, or `/dashboard/*`, as those paths are handled by PadiBase.
 - **Dots (`.`) in URLs:** Requests whose final path segment contains a dot other than `.html`/`.htm` (e.g. `.js`, `.css`, `.png`) are treated as static asset requests and return `404` if missing instead of falling back to `index.html`. Avoid using dots in client-side route parameters (e.g. `/profile/john.doe`).
+
+---
+
+## 📧 Email Templates (Mail & SMTP)
+
+SMTP connection settings (`SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_ENCRYPTION`, `SMTP_FROM_NAME`, `SMTP_FROM_ADDRESS`) are configured strictly via `.env` and require a server restart to apply.
+
+Email **content templates** (subject and HTML body) can be customized live in **PadiBase Studio → Settings → Mail & SMTP → Email Templates** with **no restart required**. Overrides are persisted in system settings under `email_templates` and automatically wrapped in PadiBase's base HTML email layout.
+
+| Template Key | Description | Available Variables |
+|---|---|---|
+| `welcome` | Sent after user registration | `{appName}`, `{appUrl}`, `{name}`, `{email}`, `{collection}` |
+| `verification` | Email address verification link/token | `{appName}`, `{appUrl}`, `{email}`, `{token}`, `{verifyUrl}` |
+| `otp` | One-time login code (Email OTP) | `{APP_NAME}`, `{EMAIL}`, `{OTP_CODE}`, `{EXPIRES_LABEL}` |
+| `forgot_password` | Password reset token request | `{appName}`, `{appUrl}`, `{email}`, `{token}` |
+| `password_changed` | Security alert after password change | `{appName}`, `{appUrl}`, `{email}`, `{date}` |
+| `admin_created` | New administrator account notice | `{appName}`, `{appUrl}`, `{email}` |
+
+**Editor actions:**
+- **Insert variable**: Click any variable chip to append its placeholder to the HTML body.
+- **Load Example**: Loads the built-in default template into the editor so you can modify it before saving (does not overwrite the database until you click **Save Template**).
+- **Reset to Default**: Removes the saved override and reverts to PadiBase's built-in default template.
+- **Send Test Email**: Preview any template (`test`, `welcome`, `verification`, `otp`, `forgot_password`, `password_changed`, `admin_created`) via `POST /api/settings/test-email`.
+
+### Managing Email Templates via CLI (Development Only)
+
+When `APP_ENV=development`, you can also inspect, update, and reset templates from the terminal using `padibase email`:
+
+```bash
+# List all email templates and their status (DEFAULT / CUSTOM)
+padibase email show
+
+# View full subject & HTML body for a specific template
+padibase email show otp
+
+# Update subject only (keeps existing body)
+padibase email set welcome --subject "Selamat datang di {appName}!"
+
+# Update subject & inline HTML body
+padibase email set otp --subject "Kode Login {APP_NAME}" --body "<h2>{OTP_CODE}</h2><p>Berlaku {EXPIRES_LABEL}</p>"
+
+# Update HTML body from a file
+padibase email set verification --body-file ./templates/verify.html
+
+# Reset a single template or all templates back to built-in defaults
+padibase email reset otp
+padibase email reset all
+```

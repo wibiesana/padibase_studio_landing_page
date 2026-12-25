@@ -4,6 +4,19 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [0.1.7] - 2026-12-25
+
+### 📧 Email Template Editor
+
+- **Studio Email Templates Editor (`src/core/email.rs`, `src/api/admins.rs`, `ui/src/pages/settings/IndexPage.vue`)**: Added a live **Email Templates** editor inside **Settings → Mail & SMTP** allowing admins to customize the subject and HTML body for **Welcome**, **Verification**, **OTP Code**, **Forgot Password**, **Password Changed**, and **Admin Created** emails without restarting the server or editing `.env`. Overrides are stored in system settings (`email_templates`), loaded automatically by `get_smtp_config`, and support clickable variable insertion, **Load Example** (populates the built-in default template for editing without saving), and 1-click **Reset to Default**. Also added **Email Verification** and **Email OTP Code** to the **Send Test Email** modal (`POST /api/settings/test-email`).
+- **Development-Only Email Templates CLI (`src/cli/commands.rs`)**: Added `padibase email` (`show`, `set`, `reset`) gated to `APP_ENV=development` (same safety gate as `padibase auth`) so developers and AI agents can inspect, customize (`--subject`, `--body`, `--body-file`), and reset (`<template>` or `all`) email templates directly from the terminal.
+
+### 🔐 Authentication & MFA
+
+- **Skip MFA for OAuth2 (`mfa.skipForOAuth2`) (`src/core/schema.rs`, `src/api/auth_records.rs`, `src/cli/commands.rs`, `ui/src/components/ApiEndpointsDrawer.vue`, `padi_js_sdk/src/types.ts`)**: Added optional `mfa.skipForOAuth2` toggle (default `false`, backwards-compatible). When enabled, standalone OAuth2 logins (without `mfaId`) bypass the MFA challenge and issue a session immediately while password logins continue requiring a second factor (OTP/TOTP). Explicitly passing `mfaId` to `auth-with-oauth2` still validates MFA step 2. Exposed in `GET .../auth-methods`, Studio **Auth Methods → MFA → Skip MFA for OAuth2 logins**, and dev-only CLI `padibase auth mfa --skip-for-oauth2 true|false`.
+
+---
+
 ## [0.1.6] - 2026-12-25
 
 ### 🔐 Multi-Method Authentication (Identity/Password, Email OTP, OAuth2, TOTP & MFA)

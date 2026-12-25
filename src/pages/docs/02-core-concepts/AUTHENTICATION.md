@@ -231,6 +231,7 @@ Returns active methods and public OAuth2 provider metadata (**never** exposes `c
 - Requires at least **2 distinct enabled auth methods** (e.g. Password + OTP, Password + Google Authenticator/TOTP, or OAuth2 + OTP/TOTP).
 - **Step 1:** Complete any enabled auth method without `mfaId`. Server responds with `401 Unauthorized` containing `{ "mfaId": "...", "expiresIn": 1800, "firstMethod": "password" }`.
 - **Step 2:** Complete a **different** enabled auth method passing `{ "mfaId": "..." }` to consume the single-use MFA session and receive the JWT token.
+- **Skip MFA for OAuth2 (`mfa.skipForOAuth2`):** Optional boolean (default `false`). When enabled in **Studio → Auth Methods → MFA** or via CLI (`padibase auth mfa --table users --enable --skip-for-oauth2 true`), standalone OAuth2 logins (without `mfaId`) sign in directly without requiring a second factor, while email/password logins still require MFA (e.g., OTP or TOTP). Passing an `mfaId` explicitly to `auth-with-oauth2` still completes MFA step 2 as usual.
 
 ---
 
