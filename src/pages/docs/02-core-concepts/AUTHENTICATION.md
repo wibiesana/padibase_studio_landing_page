@@ -201,6 +201,7 @@ Returns active methods and public OAuth2 provider metadata (**never** exposes `c
 ### 1. Identity/Password Options
 - Toggle password login on/off (`password.enabled`).
 - Choose allowed `identityFields` (e.g., `email`, `username`, or custom text columns). Exact `email` matches always take precedence over other fields.
+- **Require Email Verification (`requireEmailVerification`):** Optional boolean (default `false`). When enabled in **Studio → Auth Methods → Require Email Verification** or via CLI (`padibase auth register --table users --require-verification true`), `POST .../register` (for non-admins) automatically sends a verification email and returns `201 Created` with `{ "verificationRequired": true, "message": "...", "record": ... }` (no JWT `token`), and password/TOTP logins return `403 Forbidden` until the email is verified via `confirm-verification` (or verified by an admin).
 
 ### 2. One-Time Password (OTP via Email)
 - Backed by the `_otps` system table (salted SHA-256 hash, single-use, max 5 failed attempts, duration `30–3600s`, length `4–8` digits).
@@ -231,7 +232,7 @@ Returns active methods and public OAuth2 provider metadata (**never** exposes `c
 - Requires at least **2 distinct enabled auth methods** (e.g. Password + OTP, Password + Google Authenticator/TOTP, or OAuth2 + OTP/TOTP).
 - **Step 1:** Complete any enabled auth method without `mfaId`. Server responds with `401 Unauthorized` containing `{ "mfaId": "...", "expiresIn": 1800, "firstMethod": "password" }`.
 - **Step 2:** Complete a **different** enabled auth method passing `{ "mfaId": "..." }` to consume the single-use MFA session and receive the JWT token.
-- **Skip MFA for OAuth2 (`mfa.skipForOAuth2`):** Optional boolean (default `false`). When enabled in **Studio → Auth Methods → MFA** or via CLI (`padibase auth mfa --table users --enable --skip-for-oauth2 true`), standalone OAuth2 logins (without `mfaId`) sign in directly without requiring a second factor, while email/password logins still require MFA (e.g., OTP or TOTP). Passing an `mfaId` explicitly to `auth-with-oauth2` still completes MFA step 2 as usual.
+- **Skip MFA for OAuth2 (`mfa.skipForOAuth2`):** Optional boolean (default `true`). When enabled in **Studio → Auth Methods → MFA** or via CLI (`padibase auth mfa --table users --enable --skip-for-oauth2 true`), standalone OAuth2 logins (without `mfaId`) sign in directly without requiring a second factor, while email/password logins still require MFA (e.g., OTP or TOTP). Passing an `mfaId` explicitly to `auth-with-oauth2` still completes MFA step 2 as usual.
 
 ---
 

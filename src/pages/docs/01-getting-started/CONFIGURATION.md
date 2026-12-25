@@ -86,7 +86,14 @@ Email **content templates** (subject and HTML body) can be customized live in **
 | `otp` | One-time login code (Email OTP) | `{APP_NAME}`, `{EMAIL}`, `{OTP_CODE}`, `{EXPIRES_LABEL}` |
 | `forgot_password` | Password reset token request | `{appName}`, `{appUrl}`, `{email}`, `{token}` |
 | `password_changed` | Security alert after password change | `{appName}`, `{appUrl}`, `{email}`, `{date}` |
-| `admin_created` | New administrator account notice | `{appName}`, `{appUrl}`, `{email}` |
+| `admin_created` | New superuser account notice (label: **Superuser Created**) | `{appName}`, `{appUrl}`, `{email}` |
+
+**Where email ON/OFF toggles live:**
+- **`Register` tab (`AUTH & SECURITY`)**: **Allow Public Register** (default `ON`), **Require Email Verification** (default `OFF`), and per-table **Send Welcome Email** (default `OFF`, shown only when verification is `OFF`).
+- **`Forgot Pw` tab (`AUTH & SECURITY`)**: **Send Forgot Password Email** (default `ON`).
+- **`Reset Pw` / `Change Pw` tabs (`AUTH & SECURITY`)**: **Send Password Changed Email** (default `ON`).
+- **`Settings → Superusers → Add New Superuser`**: **Send Superuser Created Email** (default `OFF`) with optional custom recipient (`email_events.admin_created_to`; empty = new superuser's email).
+- When `SMTP_ENABLED=false` in `.env`, all automatic emails are silently skipped regardless of toggle state.
 
 **Editor actions:**
 - **Insert variable**: Click any variable chip to append its placeholder to the HTML body.
