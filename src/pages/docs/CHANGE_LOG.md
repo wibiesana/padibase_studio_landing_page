@@ -14,6 +14,10 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
   - **SQL (`lang="sql"`)**: Integrated into **Visual SQL Builder** (`Raw SQL` preview tab with SQL keywords, strings, comments, `:param` / `?` placeholders, and numbers).
   - **JSON (`lang="json"`)**: Integrated into **Table Setup & API → Resources → Client JSON Preview** (keys, strings, numbers, booleans, and `null`).
 
+### 🐛 Bug Fixes
+
+- **Blameable Column Type Sanitization (`src/core/record.rs`)**: Added `sanitize_blame_column` across `create_record`, `update_record`, `create_record_tx`, and `update_record_tx` so auto-populated `created_by` / `updated_by` values (such as a 15-character alphanumeric admin ID) no longer fail with MySQL strict-mode `1265: Data truncated for column 'updated_by'` on legacy/introspected tables with `INT`/`BIGINT`, decimal, `UUID`, `ENUM`, or bounded `VARCHAR(N)`/`CHAR(N)` blame columns. Numeric string IDs are coerced to integers, bounded strings are truncated safely, and incompatible values are omitted so updates preserve existing values and inserts fall back to DB defaults/`NULL`.
+
 ---
 
 ## [0.1.7] - 2026-12-25
