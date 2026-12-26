@@ -4,6 +4,18 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [Unreleased]
+
+### 🎨 Studio Code Editors
+
+- **Syntax-Highlighted Code Editor (`ui/src/components/CodeEditor.vue`, `ui/src/pages/settings/IndexPage.vue`, `ui/src/pages/endpoints/_functionEditor.vue`, `ui/src/pages/queryBuilder/IndexPage.vue`, `ui/src/components/ApiEndpointsDrawer.vue`)**: Added a lightweight syntax-highlighted code editor with line numbers, `Tab` indentation, `Ctrl/Cmd + S` save shortcut, `readonly` mode, and `insertAtCursor()` support.
+  - **HTML (`lang="html"`)**: Integrated into **Settings → Mail & SMTP → Email Templates** (tags, attributes, strings, highlighted `{variable}` placeholders, comments, and entities).
+  - **JavaScript (`lang="js"`)**: Integrated into **JS Functions Editor** (`_functionEditor.vue`) and **Visual SQL Builder** (`AR (JS)` & `SQL (JS)` preview tabs).
+  - **SQL (`lang="sql"`)**: Integrated into **Visual SQL Builder** (`Raw SQL` preview tab with SQL keywords, strings, comments, `:param` / `?` placeholders, and numbers).
+  - **JSON (`lang="json"`)**: Integrated into **Table Setup & API → Resources → Client JSON Preview** (keys, strings, numbers, booleans, and `null`).
+
+---
+
 ## [0.1.7] - 2026-12-25
 
 ### 📧 Email Template Editor
