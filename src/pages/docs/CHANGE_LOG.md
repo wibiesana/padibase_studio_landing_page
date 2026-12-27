@@ -41,6 +41,7 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 - **Single-Query Batch Delete Permission Check (`src/core/record.rs`, `src/api/records.rs`)**: Added `get_records_raw_by_ids` (chunked `WHERE pk IN (...)`, no eager load) and switched `batch_delete` to fetch all target records in bulk instead of running an N+1 `get_record_raw` query per ID.
 - **Background Schema Prewarm (`src/core/db.rs`, `src/cli/commands.rs`, `src/core/env.rs`)**: Added `prewarm_schema_cache` spawned in the background on HTTP server startup (controlled by `SCHEMA_PREWARM`, default `true`) so the first user requests do not pay `information_schema` / `KEY_COLUMN_USAGE` cold-start queries.
 - **SQL Profiler Forwarding for JS Functions (`src/core/functions.rs`)**: Forwarded the HTTP request's `REQUEST_QUERIES` `Arc<Mutex<Vec<QueryLog>>>` into the QuickJS worker thread via `REQUEST_QUERIES.sync_scope(...)`, so `/api/fn/*` responses now report accurate `debug.queries_count` and `debug.queries` when `APP_DEBUG=true`.
+- **Complete Multi-Method Auth Export in API Collection (`src/core/api_collection.rs`)**: Added `auth-methods`, `request-otp`, `auth-with-otp`, `auth-with-oauth2`, `totp/status`, `totp/setup`, `totp/confirm`, `totp/disable`, and `auth-with-totp` (with sample JSON bodies) to Postman/Insomnia/OpenAPI exports for `auth` tables.
 
 ---
 
