@@ -6,6 +6,10 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ## [Unreleased]
 
+---
+
+## [0.1.8] - 2026-12-27
+
 ### 🎨 Studio Code Editors
 
 - **Syntax-Highlighted Code Editor (`ui/src/components/CodeEditor.vue`, `ui/src/pages/settings/IndexPage.vue`, `ui/src/pages/endpoints/_functionEditor.vue`, `ui/src/pages/queryBuilder/IndexPage.vue`, `ui/src/components/ApiEndpointsDrawer.vue`)**: Added a lightweight syntax-highlighted code editor with line numbers, `Tab` indentation, `Ctrl/Cmd + S` save shortcut, `readonly` mode, and `insertAtCursor()` support.
