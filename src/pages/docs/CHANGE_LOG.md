@@ -8,7 +8,7 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
-## [0.1.8] - 2026-12-27
+## [0.1.8] - 2026-12-28
 
 ### 🎨 Studio Code Editors
 
