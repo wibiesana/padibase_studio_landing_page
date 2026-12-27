@@ -41,6 +41,36 @@ export const padi = new PadiBase(
 export default padi;
 ```
 
+### Global Hooks / Interceptors & `RESPONSE_FORMAT=full` Auto-Unwrap
+
+```ts
+import PadiBase from 'padibase';
+
+export const padi = new PadiBase('http://127.0.0.1:8085', {
+  unwrap: true, // default true; set false to receive raw { success, item, meta, debug }
+  beforeRequest(ctx) {
+    // Runs before every request across table, auth, fn, storage, and custom HTTP calls
+    ctx.headers['X-Terminal-Id'] = localStorage.getItem('terminal_id') || '';
+  },
+  afterResponse(ctx) {
+    if (import.meta.env?.DEV) {
+      console.debug(`[PadiBase] ${ctx.method} ${ctx.path}`, ctx.status, ctx.debug);
+    }
+    // Optionally return a value to override the resolved response data
+  },
+  onError(ctx) {
+    console.error(`[PadiBase Error] ${ctx.method} ${ctx.path}`, ctx.error);
+  },
+});
+
+// Inspect metadata / debug info from the latest RESPONSE_FORMAT=full response:
+const page1 = await padi.table('posts').getList(1, 20);
+console.log(padi.lastMeta, padi.lastDebug);
+
+// Override unwrap per request:
+const rawEnvelope = await padi.get('/api/posts', { unwrap: false });
+```
+
 ### Core Client Methods
 
 | Method | Purpose |

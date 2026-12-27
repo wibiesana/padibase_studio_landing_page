@@ -17,6 +17,29 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 ### 🐛 Bug Fixes
 
 - **Blameable Column Type Sanitization (`src/core/record.rs`)**: Added `sanitize_blame_column` across `create_record`, `update_record`, `create_record_tx`, and `update_record_tx` so auto-populated `created_by` / `updated_by` values (such as a 15-character alphanumeric admin ID) no longer fail with MySQL strict-mode `1265: Data truncated for column 'updated_by'` on legacy/introspected tables with `INT`/`BIGINT`, decimal, `UUID`, `ENUM`, or bounded `VARCHAR(N)`/`CHAR(N)` blame columns. Numeric string IDs are coerced to integers, bounded strings are truncated safely, and incompatible values are omitted so updates preserve existing values and inserts fall back to DB defaults/`NULL`.
+- **Automatic Payload Normalization for REST & `padi_functions` Active Record (`src/core/record.rs`)**: Added `normalize_payload_for_metadata` across `create_record`, `update_record`, `create_record_tx`, and `update_record_tx` (covering both REST CRUD and `ctx.table()` / `tx.table()`). Empty strings `""` on nullable numeric (`int`/`bigint`/`decimal`/`float`), `bool`/`tinyint(1)`, `date`/`datetime`/`timestamp`/`time`, and `uuid` columns are automatically normalized to `NULL` (avoiding MariaDB strict-mode `1366` errors), boolean/integer strings coerce cleanly, and invalid or empty `NOT NULL` values return descriptive validation errors before hitting the database.
+
+### ✨ Resource Projection & JS SDK Ergonomics
+
+- **Resource Field Projection Preserves Relations & `--hide-fk` (`src/core/schema.rs`, `src/core/db.rs`, `src/core/record.rs`, `src/api/records.rs`, `src/core/functions.rs`, `src/cli/commands.rs`, `ui/src/stores/table.js`)**:
+  - Added `hideForeignKeys` collection option (CLI: `padibase resource set <table> --hide-fk true|false`, shown in `padibase resource get <table>`). When enabled, raw FK columns (e.g., `berth_id`) are omitted from JSON output when their embedded relation object (e.g., `berth`) is active.
+  - Added `append_active_relation_names` so admin `resourceFields` projection (`padibase resource set <table> --fields "..."`) preserves active embedded relation objects instead of stripping them from REST API and Active Record responses.
+- **PadiBase JS SDK Interceptors & Envelope Control (`padi_js_sdk/src/PadiBase.ts`, `padi_js_sdk/src/types.ts`, `padi_js_sdk/src/services/AuthService.ts`)**:
+  - Added global `beforeRequest`, `afterResponse`, and `onError` hooks (sync or async) to `new PadiBase(url, config)` for dynamic header injection (e.g. `X-Terminal-Id`, `X-Port-Id`), dev logging, and centralized error handling across all services.
+  - Added `unwrap` option (global default `true`, overridable per request via `SendOptions.unwrap`) plus `padi.lastMeta` and `padi.lastDebug` properties for inspecting `RESPONSE_FORMAT=full` envelopes without custom wrapper helpers.
+  - Updated `AuthService` token persistence (`login`, `register`, `authWithOtp`, `authWithOAuth2`, `authWithTotp`) to read `res.item` when `unwrap: false`.
+  - Synced AI skill context (`padiBase/src/core/functions.rs`, `.agents/skills/padibase/SKILL.md`, `.agents/skills/padibase/js-sdk.md`) and landing page docs (`docs/03-advanced/JS_SDK.md`).
+
+### ⚡ Performance & Caching
+
+- **Record Write & Eager-Loading Query Optimization (`src/core/record.rs`, `src/api/records.rs`, `src/core/db.rs`)**:
+  - Added `get_record_raw` (without eager-loading relations) and switched pre-write permission/file-cleanup checks in `update`, `delete`, and `batch_delete` to use it, eliminating redundant pre-update/pre-delete relation queries.
+  - Grouped eager-load relation fetches in `eager_load_relations_with_auth` by `(target_table, target_pk, display_col, requested_fields)` so multiple FK columns pointing to the same table (e.g., `created_by` and `updated_by` → `users`) execute a single batched `IN (...)` query.
+  - Updated `get_table_relations` to reuse the in-memory `get_table_metadata` cache instead of calling `get_existing_table_columns` directly, and to call `list_physical_tables` lazily only when unhandled `*_id` / `*Id` convention columns remain.
+- **Schema Cache TTL Default (`src/core/env.rs`)**: Changed the default `SCHEMA_CACHE_TTL_SECS` to `0` (never expire) in both `development` and `production` environments when omitted, avoiding periodic metadata re-introspection overhead during development.
+- **Negative Table Cache (`src/core/db.rs`)**: Added `missing_tables` negative caching to `SchemaCache` so `get_collection_by_name_or_id` does not repeatedly query `_tables` for unregistered legacy/relation tables; invalidated automatically by `invalidate_schema_cache`, `set_cached_table`, and `clear_all_schema_cache`. Also renamed internal cache symbols (`collections` → `tables`, `collections_list` → `tables_list`, `get_cached_collection` → `get_cached_table`, `set_cached_collection` → `set_cached_table`).
+- **Single-Query Batch Delete Permission Check (`src/core/record.rs`, `src/api/records.rs`)**: Added `get_records_raw_by_ids` (chunked `WHERE pk IN (...)`, no eager load) and switched `batch_delete` to fetch all target records in bulk instead of running an N+1 `get_record_raw` query per ID.
+- **Background Schema Prewarm (`src/core/db.rs`, `src/cli/commands.rs`, `src/core/env.rs`)**: Added `prewarm_schema_cache` spawned in the background on HTTP server startup (controlled by `SCHEMA_PREWARM`, default `true`) so the first user requests do not pay `information_schema` / `KEY_COLUMN_USAGE` cold-start queries.
 
 ---
 
