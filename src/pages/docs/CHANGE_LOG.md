@@ -23,6 +23,9 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 - **Metadata-Aware Single Login Update & Session Cache Priming (`src/api/auth_records.rs`, `src/api/admins.rs`, `src/core/auth.rs`)**: `issue_auth_session` now checks `TableMetadata` before writing `last_login_at` / `tokenKey` (merging into at most one `UPDATE`), primes `SESSION_CACHE` immediately on login/password change/admin login, and uses metadata-aware PK lookup in `fetch_token_key` (with legacy no-`tokenKey` support). Throttled opportunistic `_otps` / `_mfas` cleanup deletes to at most once per 60 seconds.
 - **Single-Pass Per-Request JWT Verification (`src/core/auth.rs`, `src/core/response.rs`)**: Added `REQUEST_AUTH_STATE` task-local so middleware decodes JWT and checks revocation once per request inside the `REQUEST_QUERIES` profiler scope; handlers reuse the verified `Claims` without redundant HMAC decoding or `SESSION_CACHE` locking.
 - **Cached Storage Quota Checks (`src/api/files.rs`)**: Cached total `storage/` byte usage for 10 seconds with incremental updates on upload (`record_uploaded_bytes`) to avoid recursive disk walks on every upload when `STORAGE_MAX_TOTAL_MB > 0`.
+- **Cross-DB Relation Auto-Indexing & JSON Migration Composite Indexes (`src/core/db.rs`, `src/cli/commands.rs`, `src/core/functions.rs`)**:
+  - Updated auto-indexing in `create_or_update_collection_table` to match **only** explicit `FieldType::Relation` fields (no longer guessing from `_id` / `Id` suffixes) and extended it to **MySQL/MariaDB** (checking `information_schema.statistics` and safely applying `(64)` prefixes for `TEXT`/`BLOB` columns).
+  - Added optional `"indexes"` array support in `./migrations/*.json` via `apply_custom_indexes` for declarative composite and unique indexes across SQLite, PostgreSQL, MySQL, and MariaDB.
 
 ### 🛠️ Developer Experience
 
