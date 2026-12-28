@@ -6,6 +6,23 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ## [Unreleased]
 
+### 🔐 Security
+
+- **Mass-Assignment Protection on Auth Register & Profile Update (`src/api/auth_records.rs`)**: Expanded `strip_privileged_fields_ci` to always strip `role`, `status`, `verified`, `email_verified_at`, `password_hash`, `passwordHash`, `token_key`, `tokenKey`, `reset_token`, `remember_token`, `last_login_at`, `created_by`, and `updated_by` for non-admin callers on `POST /api/auth/register` and `PATCH/PUT /api/auth/me`.
+- **Numeric Account Status Check on Token Refresh (`src/api/auth_records.rs`)**: `handle_auth_refresh` now handles integer/boolean `status` values (e.g. `0` / `false`) so suspended accounts cannot refresh JWT sessions.
+- **Hardened Access Rule Evaluation & Function Rule Context (`src/core/auth.rs`, `src/api/functions.rs`)**: `evaluate_atomic_condition` now evaluates literal comparisons (e.g. `0 = 1`) directly and requires authentication for column checks without an existing record instead of allowing anonymous access. Function handlers no longer populate access-rule context from untrusted query/body payloads (only matched route path parameters are passed for route overrides).
+
+### ⚡ Performance & Caching
+
+- **In-Memory Cron Jobs Cache (`src/core/db.rs`, `src/core/cron.rs`)**: Cached `cron_jobs` in `SchemaCache` (updated on save and cleared on full cache invalidation), eliminating 1,440 idle `_params` queries/day.
+- **Metadata-Aware Single Login Update & Session Cache Priming (`src/api/auth_records.rs`, `src/api/admins.rs`, `src/core/auth.rs`)**: `issue_auth_session` now checks `TableMetadata` before writing `last_login_at` / `tokenKey` (merging into at most one `UPDATE`), primes `SESSION_CACHE` immediately on login/password change/admin login, and uses metadata-aware PK lookup in `fetch_token_key` (with legacy no-`tokenKey` support). Throttled opportunistic `_otps` / `_mfas` cleanup deletes to at most once per 60 seconds.
+- **Single-Pass Per-Request JWT Verification (`src/core/auth.rs`, `src/core/response.rs`)**: Added `REQUEST_AUTH_STATE` task-local so middleware decodes JWT and checks revocation once per request inside the `REQUEST_QUERIES` profiler scope; handlers reuse the verified `Claims` without redundant HMAC decoding or `SESSION_CACHE` locking.
+- **Cached Storage Quota Checks (`src/api/files.rs`)**: Cached total `storage/` byte usage for 10 seconds with incremental updates on upload (`record_uploaded_bytes`) to avoid recursive disk walks on every upload when `STORAGE_MAX_TOTAL_MB > 0`.
+
+### 🛠️ Developer Experience
+
+- **Dev-Only Startup Error Logging & Pause (`src/main.rs`)**: In `APP_ENV=development`, fatal startup/CLI errors (such as a wrong `DB_DATABASE` name) now print a clear error block with active DB target info (excluding `DB_PASSWORD`), append a timestamped entry to `dev_error.log`, and wait for Enter in interactive terminals so Windows console windows do not close immediately before you can read the error. In production, the process still exits cleanly with code `1` without pausing or writing `dev_error.log`.
+
 ---
 
 ## [0.1.8] - 2026-12-28
