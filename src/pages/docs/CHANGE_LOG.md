@@ -27,6 +27,12 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 ### 🛠️ Developer Experience
 
 - **Dev-Only Startup Error Logging & Pause (`src/main.rs`)**: In `APP_ENV=development`, fatal startup/CLI errors (such as a wrong `DB_DATABASE` name) now print a clear error block with active DB target info (excluding `DB_PASSWORD`), append a timestamped entry to `dev_error.log`, and wait for Enter in interactive terminals so Windows console windows do not close immediately before you can read the error. In production, the process still exits cleanly with code `1` without pausing or writing `dev_error.log`.
+- **AI Skill Generator & README Sync (`src/core/functions.rs`, `.agents/skills/padibase/{SKILL.md,auth-api.md,js-sdk.md}`, `README.md`, `README_ID.md`)**: Synced `sync_ai_context` templates and documentation with Session Policy (`sessionMode`, `padibase auth session`, `deviceType` / `X-Device-Type`), `--hide-fk`, and `padibase api-collection` Environment exports so every newly initialized app receives them automatically.
+
+### 🎨 Studio UI & API Export
+
+- **API Collection Environment Export (Postman & Insomnia v4) (`ui/src/utils/apiExporter.js`, `ui/src/components/ApiExportModal.vue`, `src/core/api_collection.rs`, `src/cli/commands.rs`)**: Added Postman Environment export (`Download Env` in Studio UI and `padi_base_environment.json` via `padibase api-collection`) and native **Insomnia v4 Workspace (Includes Environment)** (`padi_base_api_collection_insomnia.json`) with `Base Environment` and a `Development` sub-environment (`base_url` and `auth_token` pre-wired to all authenticated endpoints).
+- **Studio UI Refinements (`ui/src/pages/settings/IndexPage.vue`, `ui/src/components/ApiEndpointsDrawer.vue`, `ui/src/layouts/MainLayout.vue`, `ui/src/pages/table/IndexPage.vue`, `ui/src/stores/table.js`)**: Full-width Settings layout across all tabs; separated **Session Policy** from **Auth Methods** into 3 selectable mode cards with dynamic descriptions; always-visible `PadiBase` + `STUDIO v{{ appVersion }}` branding in the top header bar; default **Records per page** changed from `25` to `10`.
 
 ---
 
