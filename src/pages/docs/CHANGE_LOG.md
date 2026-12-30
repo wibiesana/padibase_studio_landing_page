@@ -4,7 +4,7 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
-## [Unreleased]
+## [0.1.9] - 2026-12-31
 
 ### 🔐 Security
 
