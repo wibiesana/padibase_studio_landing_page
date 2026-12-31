@@ -4,6 +4,18 @@ All notable changes to **PadiBase Studio** and the **PadiBase JS/TS SDK** are do
 
 ---
 
+## [Unreleased]
+
+### 📦 Storage & JS SDK
+
+- **Nested Subfolder Support in Storage (`src/api/router.rs`, `src/api/files.rs`, `ui/src/stores/storage.js`, `src/core/functions.rs`, `.agents/skills/padibase/{api-list.md,js-sdk.md}`, `padi_js_sdk`)**:
+  - Updated storage file routes to `GET` / `DELETE /api/storage/{bucket}/{*path}` so buckets can serve and delete nested paths such as `chapters/<chapter-name>/<file>`.
+  - Added optional `?folder=<subpath>` query parameter support on `POST /api/storage/{bucket}` (upload) and `GET /api/storage` (list), returning `folder` in upload/list responses and recursively scanning nested subfolders for both local disk and S3 storage.
+  - Added strict path validation (`parse_safe_relative_path`, `parse_optional_folder`, `MAX_STORAGE_PATH_DEPTH = 16`) rejecting traversal (`..`), hidden segments (leading `.`), backslashes, empty segments, and symlinks (during list), while keeping `canonicalize()` + `storage_root` prefix checks on serve and delete.
+  - Updated Admin UI storage store (`deleteFile`) and `padi_js_sdk` (`FileService.upload`, `list`, `getUrl`, `delete`) to accept `options.folder` and encode nested path segments per `/`.
+
+---
+
 ## [0.1.9] - 2026-12-31
 
 ### 🔐 Security
