@@ -172,6 +172,8 @@ REDIS_CACHE_PREFIX=padibase:cache:
 CACHE_SEARCH_TTL_SECS=0
 REALTIME_REDIS_URL=redis://127.0.0.1:6379
 REALTIME_REDIS_CHANNEL=padibase:realtime
+REALTIME_CHANNEL_CAPACITY=4096
+REALTIME_MAX_CONNECTIONS=1000
 
 # 2. Shared Storage Directory (NFS/EFS) or S3-Compatible Object Storage
 STORAGE_DRIVER=s3
@@ -196,10 +198,29 @@ SCHEMA_CACHE_TTL_SECS=30
 |---|---|---|
 | `REALTIME_REDIS_URL` | *(empty)* | Enables Redis Pub/Sub (`redis://[:pass@]host[:port][/db]`) so mutations on any node broadcast SSE events to clients connected to all nodes. |
 | `REALTIME_REDIS_CHANNEL` | `padibase:realtime` | Redis Pub/Sub channel name shared by all nodes. |
+| `REALTIME_CHANNEL_CAPACITY` | `4096` | In-memory Realtime SSE broadcast buffer size (clamped to `256..=65536`). Raise (e.g. `8192`) under bursty writes to reduce `lagged` / `resync` events. |
+| `REALTIME_MAX_CONNECTIONS` | `1000` | Maximum concurrent `/api/realtime` SSE connections per node (returns `503` when exceeded). Raise according to CPU/RAM (e.g. `3000` on 2 vCPU / 4 GB RAM) and ensure OS `ulimit -n` / `LimitNOFILE` and reverse proxy `worker_connections` are set high enough. |
 | `STORAGE_DIR` | `<data_dir>/storage` | Overrides local storage path so all nodes read/write the same shared volume (and also deploy `./padi_functions/` consistently via Git/CI-CD or shared mount). |
 | `CRON_ENABLED` | `true` | Set `false` on worker nodes if you want only a dedicated node or external scheduler to execute cron jobs. |
 | `CRON_DISTRIBUTED_LOCK` | `true` | Uses an atomic `PRIMARY KEY` lock in `_cron_locks` so each due cron job runs on **only one node** per minute. |
 | `SCHEMA_CACHE_TTL_SECS` | `0` | Refreshes `_tables`, table metadata, relations, and `_params` RAM cache every *N* seconds (`0` = never expire for single-node setups). |
+
+### Recommended Realtime SSE Sizing by Server Spec
+
+These are conservative starting estimates for a single PadiBase node (exact limits depend on payload size, auth/permission rules, and concurrent REST traffic):
+
+- **RAM rule of thumb**: ~`16–32 KB` per idle SSE connection (~`50 KB` with OS/TCP headroom). Keep ~50% of RAM free for the OS, database, and REST API traffic.
+  - Formula: `max_connections ≈ ((total_ram_mb * 0.5) - 256) / 0.05`
+- **CPU rule of thumb**: Idle keep-alive pings (every 15s) are negligible, but active writes evaluate each event against each connected subscriber (`N_connections × E_events_per_sec`). On busy workloads, CPU becomes the bottleneck before RAM.
+
+| Server Spec | Light / mostly idle | Active writes (~5–20 events/s) | Suggested `REALTIME_MAX_CONNECTIONS` | Suggested `REALTIME_CHANNEL_CAPACITY` |
+|---|---|---|---|---|
+| **1 vCPU / 1 GB RAM** | ~1,500 – 3,000 | ~500 – 1,000 | `1000` (default) | `4096` |
+| **2 vCPU / 4 GB RAM** | ~5,000 – 10,000 | ~2,000 – 4,000 | `3000` | `8192` |
+| **4 vCPU / 8 GB RAM** | ~15,000 – 25,000 | ~5,000 – 10,000 | `8000` | `16384` |
+| **8 vCPU / 16 GB RAM** | ~30,000 – 50,000 | ~10,000 – 20,000 | `15000` (or scale out + Redis) | `16384` – `32768` |
+
+> **OS & Reverse Proxy Checklist:** On Linux, the default `ulimit -n` (`1024`) will cap connections before RAM or CPU runs out. Set `LimitNOFILE=65535` in your systemd unit, raise Nginx `worker_connections` accordingly, and keep `proxy_buffering off;` on `/api/realtime`.
 
 ---
 
