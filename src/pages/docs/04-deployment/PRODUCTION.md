@@ -224,6 +224,76 @@ These are conservative starting estimates for a single PadiBase node (exact limi
 
 ---
 
+## 🗄️ Optimal Deployment & Tuning by Database Engine
+
+### Shared Production `.env` Baseline (All Databases)
+
+```env
+APP_ENV=production
+APP_DEBUG=false
+SCHEMA_PREWARM=true
+SCHEMA_CACHE_TTL_SECS=0          # Single-node: 0 (zero overhead). Multi-node: 30
+CACHE_SEARCH_TTL_SECS=5          # Optional: cache hot GET /api/{table} reads (e.g. 5–60s)
+RATE_LIMIT_PER_MINUTE=300
+AUTH_RATE_LIMIT_PER_MINUTE=15
+ADMIN_2FA_SKIP_LOCAL=true        # Remote & proxied logins always enforce 2FA
+TRUST_PROXY=true                 # Set true behind Nginx, Caddy, or Cloudflare
+TRUST_PROXY_HOPS=1               # Increase if chained (e.g. 2 for Cloudflare -> Nginx)
+```
+
+> Always run the **release binary** (`padibase` from GitHub Releases or `cargo build --release`), keep `APP_DEBUG=false` (removes SQL profiler payload overhead — saves ~5% bandwidth and lowers jitter), and enable **Google Authenticator 2FA** on every superuser account in **Studio → Settings → Superusers**.
+
+### 1. SQLite (Single-Node, Lightweight & Fastest Cold Read)
+- **Best for:** Small-to-medium apps, single VPS, edge/desktop deployments, read-heavy workloads.
+- **Keep `padi_data/` on local SSD/NVMe** (never NFS/SMB network mounts).
+- **Recommended `.env`:**
+  ```env
+  DB_DRIVER=sqlite
+  SQLITE_CACHE_SIZE_KB=16000     # 16–64 MB on 2–4 GB+ VPS (default: 8000)
+  ```
+- **Tips:**
+  - WAL mode and `PRAGMA wal_checkpoint(TRUNCATE)` on graceful shutdown (`Ctrl+C` / `SIGTERM`) are built in.
+  - Keep **only one** PadiBase process writing to the same `data.db` file.
+  - Schedule daily automated backups via **Studio → Settings → Backups**.
+
+### 2. MariaDB / MySQL (Multi-Node Ready, High Concurrency POS / SaaS)
+- **Best for:** Multi-tenant SaaS/POS, concurrent writes, horizontal scaling across multiple PadiBase instances.
+- **Recommended server config (`my.cnf` / `50-server.cnf` for 4 GB VPS):**
+  ```ini
+  [mysqld]
+  innodb_buffer_pool_size = 1G       # ~25–50% of RAM (dedicated DB: up to 70%)
+  innodb_log_file_size = 256M
+  innodb_flush_log_at_trx_commit = 1 # Full ACID durability (2 = faster writes, slight risk on OS crash)
+  max_connections = 200
+  tmp_table_size = 64M
+  max_heap_table_size = 64M
+  ```
+- **Tips:**
+  - Connect over `127.0.0.1` / private VPC network (never expose port `3306` publicly).
+  - Use explicit `relation` fields and composite `"indexes"` in migrations (especially `(tenant_id, store_id, created_at)`).
+  - Use `CACHE_SEARCH_TTL_SECS=5`–`60` (or Redis `REDIS_URL`) for hot lookup tables (`banks`, `branches`, `settings`, `products`).
+  - Back up with `mariadb-dump` / `mysqldump --single-transaction`.
+
+### 3. PostgreSQL (Strict Integrity, Analytics & Enterprise Multi-Node)
+- **Best for:** Complex relational queries, strict typing, JSONB/reporting workloads, enterprise multi-node clusters.
+- **Recommended server config (`postgresql.conf` for 4 GB VPS):**
+  ```ini
+  shared_buffers = 1GB               # ~25% of RAM
+  effective_cache_size = 2560MB      # ~60–70% of RAM
+  work_mem = 16MB
+  maintenance_work_mem = 128MB
+  max_connections = 200
+  wal_buffers = 16MB
+  checkpoint_completion_target = 0.9
+  random_page_cost = 1.1             # For SSD / NVMe
+  ```
+- **Tips:**
+  - Keep port `5432` bound to localhost or private VPC only.
+  - Pair with **PgBouncer** if scaling to many PadiBase instances.
+  - Use `pg_dump -Fc` / `pg_restore` for full backups including indexes, constraints, and sequences.
+
+---
+
 ## 🛡️ CLI Commands: Production vs Development
 
 For security, PadiBase enforces environment guards on destructive or developer-only CLI commands:
