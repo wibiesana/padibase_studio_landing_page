@@ -243,6 +243,17 @@ TRUST_PROXY_HOPS=1               # Increase if chained (e.g. 2 for Cloudflare ->
 
 > Always run the **release binary** (`padibase` from GitHub Releases or `cargo build --release`), keep `APP_DEBUG=false` (removes SQL profiler payload overhead — saves ~5% bandwidth and lowers jitter), and enable **Google Authenticator 2FA** on every superuser account in **Studio → Settings → Superusers**.
 
+#### Recommended `CACHE_SEARCH_TTL_SECS` Values
+
+Mutations made through PadiBase REST API / Studio UI / JS SDK (`create`, `update`, `delete`, `import`, batch writes) immediately invalidate that table's cached `GET /api/{table}` and `GET /api/{table}/all` entries.
+
+| Value | Best For |
+|---|---|
+| **`10` – `15`s** | Safest choice when occasional writes happen via raw SQL, cron, or external DB clients (Navicat/DBeaver) |
+| **`30`s** *(recommended)* | Best default for POS / SaaS apps where all CRUD goes through PadiBase API / JS SDK |
+| **`60`s** | Very read-heavy workloads where data almost exclusively changes through PadiBase |
+| **`0`** | Only when external apps frequently mutate the database directly outside PadiBase |
+
 ### 1. SQLite (Single-Node, Lightweight & Fastest Cold Read)
 - **Best for:** Small-to-medium apps, single VPS, edge/desktop deployments, read-heavy workloads.
 - **Keep `padi_data/` on local SSD/NVMe** (never NFS/SMB network mounts).
